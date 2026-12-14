@@ -24,6 +24,8 @@ async function signIn(page: Page, email: string) {
 }
 
 async function axe(page: Page, label: string) {
+  // Entrance animations fade content in; measure contrast on the settled page.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(bad.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target}`)).toEqual([]);
@@ -123,7 +125,12 @@ test("messages arrive in realtime", async () => {
   await friend.goto("/messages");
   await expect(founder.getByLabel("Write something…")).toBeEnabled();
   await friend.getByLabel("Write something…").fill("Hello from Sara");
-  await friend.getByLabel("Write something…").press("Enter");
+  // On the phone the composer must sit above the tab bar: a real tap on Send has to land on it.
+  const send = friend.getByRole("button", { name: "Send" });
+  const box = (await send.boundingBox())!;
+  const hit = await friend.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"), [box.x + box.width / 2, box.y + box.height / 2]);
+  expect(hit).toBe("Send");
+  await send.click();
   await expect(founder.getByText("Hello from Sara")).toBeVisible();
   await founder.getByLabel("Write something…").fill("Hi Sara!");
   await founder.getByRole("button", { name: "Send" }).click();
@@ -145,9 +152,14 @@ test("messages arrive in realtime", async () => {
 
 test("connection status is shared, never inferred", async () => {
   await friend.goto("/");
-  await friend.getByRole("radio", { name: "Thinking of you" }).click();
-  await expect(friend.getByRole("radio", { name: "Thinking of you" })).toHaveAttribute("aria-checked", "true");
+  await friend.getByRole("button", { name: /Your status/ }).click();
+  await friend.getByRole("radio", { name: /Thinking of you/ }).click();
+  await expect(friend.getByRole("radio", { name: /Thinking of you/ })).toHaveAttribute("aria-checked", "true");
+  await friend.getByLabel("A few words (optional)").fill("on the train");
+  await friend.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(friend.getByRole("button", { name: /Your status/ })).toContainText("Thinking of you");
   await founder.goto("/");
+  await expect(founder.getByText("on the train").first()).toBeVisible();
   await expect(founder.getByText("Thinking of you").first()).toBeVisible();
 });
 

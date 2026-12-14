@@ -1,7 +1,7 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useApp } from "@/components/app/context";
 import { useI18n } from "@/lib/i18n/provider";
@@ -110,11 +110,11 @@ export function UpdateCard({ u, saved, detail }: { u: UpdateRow; saved: boolean;
   const highlight = u.kind === "highlight";
 
   return (
-    <article className={cx("py-6", highlight && "relative")} aria-labelledby={`u-${u.id}`}>
-      <header className="mb-3 flex items-center gap-3">
-        <MemberAvatar id={u.author_id} size={32} />
+    <article className={cx("fade py-8", highlight && "relative")} aria-labelledby={`u-${u.id}`}>
+      <header className="mb-4 flex items-center gap-3">
+        <MemberAvatar id={u.author_id} size={36} />
         <div className="min-w-0 flex-1">
-          <p id={`u-${u.id}`} className="text-sm font-semibold">{nameOf(u.author_id, d.common.you)}</p>
+          <p id={`u-${u.id}`} className="font-semibold">{nameOf(u.author_id, d.common.you)}</p>
           <p className="text-xs text-muted">
             <time dateTime={u.created_at} title={formatDateTime(u.created_at, app.me.timezone, locale)}>
               {formatRelative(u.created_at, now, locale)}
@@ -126,30 +126,30 @@ export function UpdateCard({ u, saved, detail }: { u: UpdateRow; saved: boolean;
       </header>
 
       {u.mood ? (
-        <p className="display mb-2 text-2xl text-lilac"><span aria-hidden>{MOOD_EMOJI[u.mood]} </span>{d.updates.moods[u.mood]}</p>
+        <p className="display mb-3 text-[2rem]"><span aria-hidden className="me-2">{MOOD_EMOJI[u.mood]}</span><em>{d.updates.moods[u.mood]}</em></p>
       ) : null}
       {u.body ? (
-        <p className={cx("whitespace-pre-wrap break-words", highlight ? "display text-[1.6rem] leading-snug" : "text-[1.02rem] leading-relaxed")}>
+        <p className={cx("whitespace-pre-wrap break-words", highlight ? "display border-s-2 border-lavender ps-5 text-[1.85rem] leading-[1.2]" : "serif text-[1.2rem] leading-relaxed text-cream")}>
           {detail || u.body.length < 600 ? u.body : <>{u.body.slice(0, 560)}… <Link className="link-quiet" href={`/updates/${u.id}`}>{d.updates.open}</Link></>}
         </p>
       ) : null}
       {images.length ? (
-        <div className={cx("mt-3 grid gap-1.5", images.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
+        <div className={cx("mt-4 grid gap-1.5 overflow-hidden rounded-[var(--radius-lg)]", images.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
           {images.map((a) => (
             <PrivateImage key={a.id} path={a.storage_path} alt={d.messages.photo} onOpen={setLight}
-              className={cx("w-full rounded-md", images.length === 1 ? "max-h-[28rem]" : "aspect-square")} />
+              className={cx("w-full object-cover", images.length === 1 ? "max-h-[30rem]" : "aspect-square")} />
           ))}
         </div>
       ) : null}
       {audio ? <div className="mt-3"><VoicePlayer path={audio.storage_path} durationMs={audio.duration_ms} /></div> : null}
 
-      <footer className="mt-4 flex flex-wrap items-center gap-1">
+      <footer className="mt-5 flex flex-wrap items-center gap-1.5">
         {REACTIONS.slice(0, 4).map((e) => {
           const c = counts.get(e);
           return (
             <button key={e} type="button" aria-pressed={!!c?.mine} aria-label={`${d.messages.react} ${e}`}
               onClick={() => react.mutate(e)}
-              className={cx("rounded-full border px-2 py-0.5 text-sm", c?.mine ? "border-lavender/60 bg-lavender/10" : "border-line opacity-80 hover:opacity-100")}>
+              className={cx("rounded-full border px-2.5 py-1 text-sm transition-all duration-200", c?.mine ? "pop border-lavender/70 bg-lavender/15" : "border-line-soft opacity-75 hover:border-line hover:opacity-100")}>
               {e}{c ? <span className="ms-1 text-xs text-muted">{c.n}</span> : null}
             </button>
           );
@@ -187,6 +187,9 @@ export function UpdateComposer({ open, onClose, initialKind = "text" }: { open: 
   const [busy, setBusy] = useState(false);
   const rec = useRecorder();
   const fileInput = useRef<HTMLInputElement>(null);
+  // One object URL per picked photo, released when the selection changes or the sheet closes.
+  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
   const reset = () => { setBody(""); setMood(null); setFiles([]); setError(null); rec.reset(); setKind(initialKind); };
   const close = () => { if (!busy) { reset(); onClose(); } };
@@ -242,7 +245,7 @@ export function UpdateComposer({ open, onClose, initialKind = "text" }: { open: 
           options={kinds.map((k) => ({ value: k, label: d.updates.kinds[k] }))} size="sm" />
         {kind === "mood" ? (
           <fieldset>
-            <legend className="mb-2 text-sm font-medium text-lilac">{d.updates.moodLabel}</legend>
+            <legend className="mb-2 text-sm font-medium text-sand">{d.updates.moodLabel}</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {MOODS.map((m) => (
                 <button key={m} type="button" aria-pressed={mood === m} onClick={() => setMood(m)}
@@ -256,10 +259,10 @@ export function UpdateComposer({ open, onClose, initialKind = "text" }: { open: 
         {kind === "photo" ? (
           <div>
             <div className="grid grid-cols-4 gap-2">
-              {files.map((f, i) => (
-                <div key={i} className="relative">
+              {previews.map((src, i) => (
+                <div key={src} className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={URL.createObjectURL(f)} alt="" className="aspect-square w-full rounded-md object-cover" />
+                  <img src={src} alt="" className="aspect-square w-full rounded-md object-cover" />
                   <button type="button" aria-label={d.common.delete} onClick={() => setFiles((l) => l.filter((_, j) => j !== i))}
                     className="absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-ink/80"><IconX size={14} /></button>
                 </div>

@@ -5,8 +5,10 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { useApp } from "@/components/app/context";
 import { useI18n } from "@/lib/i18n/provider";
 import { useNameOf } from "@/lib/queries";
-import { formatRelative } from "@/lib/time";
-import { Button, cx, EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/ui";
+import { addDays, dateInZone, formatDay, formatRelative } from "@/lib/time";
+import { cx, EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/ui";
+import { MemberAvatar } from "@/components/avatar";
+import { useEffect, useMemo } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import { useNow } from "@/lib/use-now";
 
@@ -54,39 +56,65 @@ export function NotificationsPage() {
   });
   const markAll = useMutation({
     mutationFn: async () => { const { error } = await supabaseBrowser().rpc("mark_all_notifications_read"); if (error) throw error; },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
+    // Only the badge refreshes: what was new stays marked as new for this visit.
+    onSettled: () => qc.invalidateQueries({ queryKey: ["notifications", "unread"] }),
   });
-  const open = async (n: Note) => {
-    if (!n.read_at) {
-      await supabaseBrowser().from("notifications").update({ read_at: new Date().toISOString() }).eq("id", n.id);
-      void qc.invalidateQueries({ queryKey: ["notifications"] });
+  const hasUnread = !!q.data?.some((n) => !n.read_at);
+  // Seeing the list is reading it: clear the badge shortly after the page is shown.
+  const { mutate: markAllRead } = markAll;
+  useEffect(() => {
+    if (!hasUnread) return;
+    const t = setTimeout(() => markAllRead(), 1500);
+    return () => clearTimeout(t);
+  }, [hasUnread, markAllRead]);
+  const open = (n: Note) => { if (n.url) router.push(n.url); };
+
+  const groups = useMemo(() => {
+    const today = dateInZone(now, app.me.timezone);
+    const out: { key: string; label: string; items: Note[] }[] = [];
+    for (const n of q.data ?? []) {
+      const day = dateInZone(Date.parse(n.created_at), app.me.timezone);
+      const label = day === today ? d.common.today : day === addDays(today, -1) ? d.common.yesterday
+        : formatDay(day, locale, { weekday: "long", day: "numeric", month: "long" });
+      const last = out[out.length - 1];
+      if (last?.key === day) last.items.push(n); else out.push({ key: day, label, items: [n] });
     }
-    if (n.url) router.push(n.url);
-  };
-  const unread = q.data?.some((n) => !n.read_at);
+    return out;
+  }, [q.data, now, app.me.timezone, d, locale]);
+
   return (
     <>
-      <PageHeader title={d.notifications.title}
-        action={unread ? <Button size="sm" variant="secondary" loading={markAll.isPending} onClick={() => markAll.mutate()}>{d.notifications.markAll}</Button> : null} />
-      {q.isLoading ? <Skeleton lines={6} /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !q.data?.length ? <EmptyState body={d.notifications.empty} /> : (
-        <ul className="divide-y divide-line border-y rule">
-          {q.data.map((n) => {
-            const { title, body } = notificationText(n, d, fmt, nameOf(n.actor_id));
-            return (
-              <li key={n.id}>
-                <button type="button" onClick={() => open(n)} className="flex w-full items-start gap-3 py-3.5 text-start hover:bg-panel/40">
-                  <span aria-hidden className={cx("mt-2 size-2 shrink-0 rounded-full", n.read_at ? "bg-transparent" : "bg-lavender")} />
-                  <span className="min-w-0 flex-1">
-                    <span className={cx("block", !n.read_at && "font-semibold")}>{title}</span>
-                    {body ? <span className="block truncate text-sm text-muted">{body}</span> : null}
-                    <span className="block text-xs text-muted">{formatRelative(n.created_at, now, locale)}</span>
-                  </span>
-                  {!n.read_at ? <span className="sr-only">({d.home.unread})</span> : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+      <PageHeader title={d.notifications.title} subtitle={d.notifications.intro} />
+      {q.isLoading ? <Skeleton lines={6} /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !q.data?.length ? (
+        <EmptyState title={d.notifications.emptyTitle} body={d.notifications.empty} />
+      ) : (
+        <div className="space-y-10">
+          {groups.map((g) => (
+            <section key={g.key} aria-label={g.label}>
+              <h2 className="serif mb-2 text-sm italic text-sand">{g.label}</h2>
+              <ul className="divide-y divide-line-soft border-y rule-soft">
+                {g.items.map((n) => {
+                  const { title, body } = notificationText(n, d, fmt, nameOf(n.actor_id));
+                  const fresh = !n.read_at;
+                  return (
+                    <li key={n.id}>
+                      <button type="button" onClick={() => open(n)} disabled={!n.url}
+                        className="row-link -mx-3 flex w-[calc(100%+1.5rem)] items-start gap-4 px-3 py-4 text-start disabled:cursor-default">
+                        <MemberAvatar id={n.actor_id} size={34} />
+                        <span className="min-w-0 flex-1">
+                          <span className={cx("block leading-snug", fresh ? "text-cream" : "text-sand")}>{title}</span>
+                          {body ? <span className="serif mt-0.5 block truncate text-[1.02rem] italic text-muted">{body}</span> : null}
+                          <span className="mt-1 block text-xs text-muted">{formatRelative(n.created_at, now, locale)}</span>
+                        </span>
+                        {fresh ? <span className="mt-2 size-2 shrink-0 rounded-full bg-rose"><span className="sr-only">{d.home.unread}</span></span> : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
     </>
   );

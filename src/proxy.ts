@@ -18,8 +18,15 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
+  // An auth email link whose return address was not allow-listed lands on the Site URL with
+  // ?code=… — hand it to the callback instead of losing it in the sign-in redirect.
+  if (request.nextUrl.searchParams.has("code") && path === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    return NextResponse.redirect(url);
+  }
+  const { data } = await supabase.auth.getClaims();
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
   if (!data?.claims && !isPublic) {
     const url = request.nextUrl.clone();

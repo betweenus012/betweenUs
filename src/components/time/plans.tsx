@@ -7,8 +7,8 @@ import { useApp } from "@/components/app/context";
 import { useI18n } from "@/lib/i18n/provider";
 import { useNameOf } from "@/lib/queries";
 import { dateInZone, formatDate, formatDateTime, formatDuration, formatTime, MINUTE, timeInZone, zonedToUtc } from "@/lib/time";
-import { Badge, Button, EmptyState, ErrorState, Field, PageHeader, Section, Sheet, Skeleton } from "@/components/ui";
-import { IconChevronBack, IconPhone, IconPin, IconPlus } from "@/components/icons";
+import { BackLink, Badge, Button, EmptyState, ErrorState, Field, PageHeader, Section, Sheet, Skeleton } from "@/components/ui";
+import { IconPhone, IconPin, IconPlus } from "@/components/icons";
 import { errorMessage } from "@/lib/errors";
 import { useToast } from "@/components/toast";
 import { INVITATION_SELECT, useInvitations, type Invitation } from "./data";
@@ -22,11 +22,11 @@ export function EventRow({ e }: { e: Invitation }) {
   const { me } = useApp();
   return (
     <li>
-      <Link href={`/time/events/${e.id}`} className="flex items-start gap-3 py-3 hover:text-lilac">
-        <span className="mt-1 text-muted">{e.kind === "call" ? <IconPhone size={18} /> : <IconPin size={18} />}</span>
+      <Link href={`/time/events/${e.id}`} className="row-link -mx-3 flex items-start gap-4 px-3 py-4">
+        <span className="mt-1 grid size-9 shrink-0 place-items-center rounded-full border border-line text-lavender">{e.kind === "call" ? <IconPhone size={17} /> : <IconPin size={17} />}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate">{e.title}</span>
-          <span className="block text-sm text-muted">{formatDateTime(e.starts_at, me.timezone, locale)} · {formatDuration((Date.parse(e.ends_at) - Date.parse(e.starts_at)) / MINUTE, locale)}</span>
+          <span className="serif block truncate text-[1.2rem]">{e.title}</span>
+          <span className="mt-0.5 block text-sm text-sand">{formatDateTime(e.starts_at, me.timezone, locale)} · {formatDuration((Date.parse(e.ends_at) - Date.parse(e.starts_at)) / MINUTE, locale)}</span>
         </span>
         <Badge tone={STATUS_TONE[e.status]}>{d.events[e.status]}</Badge>
       </Link>
@@ -47,17 +47,17 @@ export function PlansList() {
   const past = all.filter((e) => !incoming.includes(e) && !outgoing.includes(e) && !upcoming.includes(e)).reverse().slice(0, 20);
   return (
     <div className="space-y-8">
-      <div className="flex justify-end"><Button size="sm" onClick={() => setOpen(true)}><IconPlus size={18} />{d.events.newInvitation}</Button></div>
+      <Button onClick={() => setOpen(true)}><IconPlus size={18} />{d.events.newInvitation}</Button>
       {q.isLoading ? <Skeleton lines={5} /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !all.length ? (
-        <EmptyState body={d.events.noEvents} action={<Button variant="secondary" onClick={() => setOpen(true)}>{d.events.newInvitation}</Button>} />
+        <EmptyState title={d.events.emptyTitle} body={d.events.noEvents} action={<Button variant="secondary" onClick={() => setOpen(true)}>{d.events.newInvitation}</Button>} />
       ) : (
         <>
-          {incoming.length ? <Section title={d.events.incoming}><ul className="divide-y divide-line">{incoming.map((e) => <EventRow key={e.id} e={e} />)}</ul></Section> : null}
-          {outgoing.length ? <Section title={fmt(d.events.outgoing, { name: app.partner?.display_name ?? d.common.friend })}><ul className="divide-y divide-line">{outgoing.map((e) => <EventRow key={e.id} e={e} />)}</ul></Section> : null}
+          {incoming.length ? <Section title={d.events.incoming}><ul className="divide-y divide-line-soft">{incoming.map((e) => <EventRow key={e.id} e={e} />)}</ul></Section> : null}
+          {outgoing.length ? <Section title={fmt(d.events.outgoing, { name: app.partner?.display_name ?? d.common.friend })}><ul className="divide-y divide-line-soft">{outgoing.map((e) => <EventRow key={e.id} e={e} />)}</ul></Section> : null}
           <Section title={d.events.upcoming}>
-            {upcoming.length ? <ul className="divide-y divide-line">{upcoming.map((e) => <EventRow key={e.id} e={e} />)}</ul> : <p className="text-muted">{d.home.noNext}</p>}
+            {upcoming.length ? <ul className="divide-y divide-line-soft">{upcoming.map((e) => <EventRow key={e.id} e={e} />)}</ul> : <p className="serif text-lg italic text-sand">{d.home.noNext}</p>}
           </Section>
-          {past.length ? <Section title={d.events.past}><ul className="divide-y divide-line opacity-80">{past.map((e) => <EventRow key={e.id} e={e} />)}</ul></Section> : null}
+          {past.length ? <Section title={d.events.past}><ul className="divide-y divide-line-soft opacity-80">{past.map((e) => <EventRow key={e.id} e={e} />)}</ul></Section> : null}
         </>
       )}
       <InvitationForm open={open} onClose={() => setOpen(false)} />
@@ -122,7 +122,7 @@ export function EventDetail({ id }: { id: string }) {
     onError: (e) => toast(errorMessage(e, d), "error"),
   });
 
-  const back = <Link href="/time?tab=plans" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-cream"><IconChevronBack size={16} />{d.time.title}</Link>;
+  const back = <BackLink href="/time?tab=plans">{d.time.title}</BackLink>;
   if (q.isLoading) return <>{back}<Skeleton lines={6} /></>;
   if (q.isError) return <>{back}<ErrorState onRetry={() => q.refetch()} /></>;
   const e = q.data;
@@ -140,21 +140,21 @@ export function EventDetail({ id }: { id: string }) {
           <span>{e.kind === "call" ? d.events.call : d.events.meetup}</span>
           {e.reschedule_count ? <span>· {d.events.rescheduled}</span> : null}
         </span>} />
-      <dl className="space-y-4 border-y rule py-5">
+      <dl className="space-y-6 border-y rule-soft py-7">
         <div><dt className="eyebrow">{d.events.when}</dt>
-          <dd className="display mt-1 text-2xl">{formatDate(e.starts_at, app.me.timezone, locale, { weekday: "long", day: "numeric", month: "long" })}</dd>
-          <dd className="text-lilac">{formatTime(e.starts_at, app.me.timezone, locale)}–{formatTime(e.ends_at, app.me.timezone, locale)} · {formatDuration(minutes, locale)}</dd>
+          <dd className="display mt-2 text-[2rem]">{formatDate(e.starts_at, app.me.timezone, locale, { weekday: "long", day: "numeric", month: "long" })}</dd>
+          <dd className="tabular mt-1 text-lg text-lilac">{formatTime(e.starts_at, app.me.timezone, locale)}–{formatTime(e.ends_at, app.me.timezone, locale)} · {formatDuration(minutes, locale)}</dd>
           {otherTz ? <dd className="text-sm text-muted">{e.timezone}: {formatTime(e.starts_at, e.timezone, locale)}</dd> : null}
         </div>
         {e.location ? <div><dt className="eyebrow">{d.events.location}</dt><dd className="mt-1">{e.location}</dd></div> : null}
         {e.details ? <div><dt className="eyebrow">{d.events.details}</dt><dd className="mt-1 whitespace-pre-wrap">{e.details}</dd></div> : null}
         {plan.data ? <div><dt className="eyebrow">{d.someday.title}</dt><dd className="mt-1"><Link className="link-quiet" href="/someday">{fmt(d.events.fromIdea, { title: plan.data.title })}</Link></dd></div> : null}
         <div><dd className="text-sm text-muted">{fmt(d.events.proposedBy, { name: nameOf(e.proposed_by, d.common.you) })}</dd></div>
-        {e.response_note ? <div><dt className="eyebrow">{d.events.note}</dt><dd className="mt-1 text-lilac">“{e.response_note}” — {nameOf(e.responded_by ?? e.proposed_by, d.common.you)}</dd></div> : null}
+        {e.response_note ? <div><dt className="eyebrow">{d.events.note}</dt><dd className="serif mt-2 text-xl italic text-cream">“{e.response_note}” <span className="not-italic text-base text-muted">— {nameOf(e.responded_by ?? e.proposed_by, d.common.you)}</span></dd></div> : null}
       </dl>
 
       {open ? (
-        <div className="mt-6 space-y-4">
+        <div className="mt-8 space-y-5">
           <Field label={d.events.note} htmlFor="resp-note" optional>
             <input id="resp-note" className="field" maxLength={500} placeholder={d.events.notePlaceholder} value={note} onChange={(ev) => setNote(ev.target.value)} />
           </Field>

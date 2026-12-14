@@ -75,15 +75,15 @@ function ReminderItem({ r, onEdit }: { r: Reminder; onEdit: (r: Reminder) => voi
   const needsAck = !done && r.created_by !== app.userId && !r.acknowledged_at;
 
   return (
-    <li className="flex items-start gap-3 py-3.5">
+    <li className="flex items-start gap-4 py-4">
       <button type="button" role="checkbox" aria-checked={done} aria-label={done ? d.reminders.reopen : d.reminders.complete}
         onClick={() => mutate.mutate({ completed_at: done ? null : new Date().toISOString() })}
-        className={cx("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border transition-colors",
-          done ? "border-positive bg-positive text-ink" : "border-line hover:border-lavender")}>
-        {done ? <IconCheck size={14} /> : null}
+        className={cx("mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] transition-all duration-300",
+          done ? "pop border-positive bg-positive text-ink" : "border-sand/50 hover:border-lavender hover:bg-lavender/10")}>
+        {done ? <IconCheck size={15} /> : null}
       </button>
       <button type="button" className="min-w-0 flex-1 text-start" onClick={() => onEdit(r)}>
-        <p className={cx("text-[1.02rem]", done && "text-muted line-through")}>{r.title}</p>
+        <p className={cx("serif text-[1.15rem] leading-snug transition-colors", done && "text-muted line-through decoration-muted/50")}>{r.title}</p>
         <p className="mt-0.5 text-sm text-muted">
           <ReminderWhen r={r} /> · {d.reminders.categories[r.category]} · {forWhom}
           {r.rescheduled_count ? ` · ${fmt(d.reminders.rescheduled, { n: r.rescheduled_count })}` : ""}
@@ -169,7 +169,7 @@ function ReminderFormBody({ open, onClose, editing }: { open: boolean; onClose: 
           </select>
         </Field>
         <div>
-          <p className="mb-1.5 text-sm font-medium text-lilac">{d.reminders.for}</p>
+          <p className="mb-2 text-sm font-medium text-sand">{d.reminders.for}</p>
           <Segmented label={d.reminders.for} value={f.assignee} onChange={(v) => set("assignee", v)} options={[
             { value: "both", label: d.reminders.forBoth }, { value: "me", label: d.reminders.forMe },
             ...(app.partner ? [{ value: "them" as const, label: fmt(d.reminders.forThem, { name: app.partner.display_name }) }] : []),
@@ -178,7 +178,7 @@ function ReminderFormBody({ open, onClose, editing }: { open: boolean; onClose: 
         <Field label={d.reminders.description} htmlFor="r-desc" optional>
           <textarea id="r-desc" rows={2} maxLength={2000} className="field" value={f.description} onChange={(e) => set("description", e.target.value)} />
         </Field>
-        <div className="border-t rule">
+        <div className="border-t rule-soft">
           <Toggle label={d.reminders.notify} checked={f.notify} onChange={(v) => set("notify", v)} />
           {f.notify ? (
             <Field label={d.reminders.notifyBefore} htmlFor="r-before">
@@ -212,16 +212,17 @@ export function RemindersPage() {
   return (
     <>
       <PageHeader title={d.reminders.title}
+        subtitle={d.reminders.intro}
         action={<Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><IconPlus size={18} />{d.reminders.add}</Button>} />
       {q.isLoading ? <Skeleton lines={6} /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !items.length ? (
-        <EmptyState body={d.reminders.empty} action={<Button variant="secondary" onClick={() => setOpen(true)}>{d.reminders.add}</Button>} />
+        <EmptyState title={d.reminders.emptyTitle} body={d.reminders.empty} tone="sage" action={<Button variant="secondary" onClick={() => setOpen(true)}>{d.reminders.add}</Button>} />
       ) : (
-        <div className="space-y-8">
-          {earlier.length ? <Section title={<>{d.reminders.overdue} <Badge tone="warn">{earlier.length}</Badge></>}><ul className="divide-y divide-line">{earlier.map((r) => <ReminderItem key={r.id} r={r} onEdit={edit} />)}</ul></Section> : null}
+        <div className="space-y-12">
+          {earlier.length ? <Section title={<>{d.reminders.overdue} <Badge tone="warn">{earlier.length}</Badge></>}><ul className="divide-y divide-line-soft">{earlier.map((r) => <ReminderItem key={r.id} r={r} onEdit={edit} />)}</ul></Section> : null}
           <Section title={d.reminders.upcoming}>
-            {upcoming.length ? <ul className="divide-y divide-line">{upcoming.map((r) => <ReminderItem key={r.id} r={r} onEdit={edit} />)}</ul> : <p className="text-muted">{d.reminders.empty}</p>}
+            {upcoming.length ? <ul className="divide-y divide-line-soft">{upcoming.map((r) => <ReminderItem key={r.id} r={r} onEdit={edit} />)}</ul> : <p className="serif text-lg italic text-sand">{d.home.noReminders}</p>}
           </Section>
-          {done.length ? <Section title={d.reminders.done}><ul className="divide-y divide-line">{done.map((r) => <ReminderItem key={r.id} r={r} onEdit={edit} />)}</ul></Section> : null}
+          {done.length ? <Section title={d.reminders.done}><ul className="divide-y divide-line-soft">{done.map((r) => <ReminderItem key={r.id} r={r} onEdit={edit} />)}</ul></Section> : null}
         </div>
       )}
       <ReminderForm open={open} onClose={() => { setOpen(false); setEditing(null); }} editing={editing} />
@@ -236,14 +237,15 @@ export function UpcomingReminders({ limit = 3 }: { limit?: number }) {
   if (q.isLoading) return <Skeleton lines={2} />;
   if (q.isError) return <ErrorState onRetry={() => q.refetch()} />;
   const list = (q.data ?? []).filter((r) => !r.completed_at).slice(0, limit);
-  if (!list.length) return <p className="text-muted">{d.home.noReminders}</p>;
+  if (!list.length) return <p className="serif text-lg italic text-sand">{d.home.noReminders}</p>;
   return (
-    <ul className="space-y-2.5">
+    <ul className="divide-y divide-line-soft border-y rule-soft">
       {list.map((r) => (
         <li key={r.id}>
-          <Link href="/reminders" className="flex items-baseline justify-between gap-3 hover:text-lilac">
-            <span className="truncate">{r.title}</span>
-            <span className="shrink-0 text-sm text-muted"><ReminderWhen r={r} /></span>
+          <Link href="/reminders" className="row-link -mx-3 flex items-center gap-4 px-3 py-3.5">
+            <span aria-hidden className="size-5 shrink-0 rounded-full border-[1.5px] border-sand/50" />
+            <span className="serif min-w-0 flex-1 truncate text-lg">{r.title}</span>
+            <span className="shrink-0 text-sm text-sand"><ReminderWhen r={r} /></span>
           </Link>
         </li>
       ))}

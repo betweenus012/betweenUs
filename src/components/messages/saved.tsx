@@ -1,13 +1,11 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useApp } from "@/components/app/context";
 import { useI18n } from "@/lib/i18n/provider";
 import { useNameOf } from "@/lib/queries";
 import { formatDateTime } from "@/lib/time";
-import { EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/ui";
-import { IconChevronBack } from "@/components/icons";
+import { BackLink, EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/ui";
 import { PrivateImage, VoicePlayer } from "@/components/media";
 
 export function SavedMessages() {
@@ -27,19 +25,19 @@ export function SavedMessages() {
   return (
     <>
       <PageHeader title={d.messages.saved}
-        back={<Link href="/messages" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-cream"><IconChevronBack size={16} />{d.messages.title}</Link>} />
+        back={<BackLink href="/messages">{d.messages.title}</BackLink>} />
       {q.isLoading ? <Skeleton lines={5} /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !q.data?.length ? (
-        <EmptyState body={d.messages.noSaved} />
+        <EmptyState tone="rose" body={d.messages.noSaved} />
       ) : (
-        <ul className="divide-y divide-line border-y rule">
+        <ul className="divide-y divide-line-soft border-y rule-soft">
           {q.data.map(({ message: m }) => m && (
-            <li key={m.id} className="py-4">
-              <p className="mb-1 text-xs text-muted">
-                <span className="font-semibold text-lilac">{nameOf(m.sender_id, d.common.you)}</span> · {formatDateTime(m.created_at, app.me.timezone, locale)}
+            <li key={m.id} className="py-6">
+              <p className="mb-2 text-xs text-muted">
+                <span className="text-lilac">{nameOf(m.sender_id, d.common.you)}</span> · {formatDateTime(m.created_at, app.me.timezone, locale)}
               </p>
-              {m.kind === "image" && m.attachment_path ? <PrivateImage path={m.attachment_path} alt={d.messages.photo} className="max-h-60 rounded-md" /> : null}
+              {m.kind === "image" && m.attachment_path ? <PrivateImage path={m.attachment_path} alt={d.messages.photo} className="max-h-72 rounded-[var(--radius-lg)]" /> : null}
               {m.kind === "voice" && m.attachment_path ? <VoicePlayer path={m.attachment_path} durationMs={m.attachment_duration_ms} /> : null}
-              {m.body ? <p className="whitespace-pre-wrap">{m.body}</p> : null}
+              {m.body ? <p className="serif whitespace-pre-wrap text-lg leading-relaxed">{m.body}</p> : null}
             </li>
           ))}
         </ul>

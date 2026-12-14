@@ -5,7 +5,7 @@ import { useState } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useI18n } from "@/lib/i18n/provider";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { Button, ButtonLink, Field, Skeleton } from "@/components/ui";
+import { Button, ButtonLink, Field, Motif, Skeleton } from "@/components/ui";
 import { AuthFrame, SignOutButton } from "./frame";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/time";
@@ -68,10 +68,11 @@ export function InviteView({ token, signedInEmail }: { token: string; signedInEm
         <Notice title={d.invite.title} body={d.invite.full} />
       ) : (
         <>
+          <Motif className="mb-8" />
           <p className="eyebrow">{d.invite.title}</p>
           <h1 className="display mt-3 text-5xl">{p.space_name}</h1>
-          <p className="mt-4 text-lilac">{fmt(d.invite.from, { name: p.inviter_name ?? "…", space: p.space_name })}</p>
-          <p className="mt-1 text-sm text-muted">{fmt(d.invite.expires, { date: formatDate(p.expires_at, DEFAULT_TIMEZONE, locale, { year: "numeric" }) })}</p>
+          <p className="serif mt-5 text-xl italic text-sand">{fmt(d.invite.from, { name: p.inviter_name ?? "…", space: p.space_name })}</p>
+          <p className="mt-2 text-sm text-muted">{fmt(d.invite.expires, { date: formatDate(p.expires_at, DEFAULT_TIMEZONE, locale, { year: "numeric" }) })}</p>
           <div className="mt-10">
             {signedIn ? (
               p.email_matches ? <AcceptExisting token={token} onDone={enterSpace} /> : (
@@ -99,8 +100,9 @@ function Notice({ title, body }: { title: string; body: string }) {
   const { d } = useI18n();
   return (
     <div>
+      <Motif tone="rose" className="mb-8" />
       <h1 className="display text-5xl">{title}</h1>
-      <p className="mt-4 text-muted">{body}</p>
+      <p className="mt-4 leading-relaxed text-sand">{body}</p>
       <Link href="/login" className="link-quiet mt-8 inline-block">{d.auth.signIn}</Link>
     </div>
   );
@@ -157,7 +159,7 @@ function CreateAccount({ token, email, onDone, localeHint }: { token: string; em
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <h2 className="display text-2xl">{d.invite.setupTitle}</h2>
+      <h2 className="serif text-2xl">{d.invite.setupTitle}</h2>
       <p className="text-sm text-muted">{fmt(d.invite.forEmail, { email })}</p>
       <input type="email" autoComplete="username" value={email} readOnly hidden />
       <Field label={d.invite.displayName} htmlFor="display-name" error={nameError}>

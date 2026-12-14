@@ -157,9 +157,9 @@ export function Chat() {
   if (conv.isError || list.isError) return <ErrorState onRetry={() => { void conv.refetch(); void list.refetch(); }} />;
 
   return (
-    <div className="-mx-4 -mb-[calc(6rem+var(--safe-bottom))] -mt-4 flex h-[calc(100dvh-3.6rem-env(safe-area-inset-top))] flex-col md:-mx-8 md:-mb-16 md:-mt-10 md:h-dvh">
+    <div className="flex min-h-0 flex-1 flex-col">
       <ChatHeader />
-      <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-4 md:px-8" aria-live="polite" aria-relevant="additions"
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-10" aria-live="polite" aria-relevant="additions"
         onScroll={(e) => { const el = e.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
         {list.isLoading || conv.isLoading ? <Skeleton lines={6} /> : (
           <>
@@ -169,7 +169,7 @@ export function Chat() {
                   onClick={() => { atBottom.current = false; void list.fetchNextPage(); }}>{d.messages.loadOlder}</Button>
               </div>
             ) : null}
-            {messages.length === 0 && pending.length === 0 ? <EmptyState body={d.messages.empty} /> : null}
+            {messages.length === 0 && pending.length === 0 ? <EmptyState title={d.messages.emptyTitle} body={d.messages.empty} /> : null}
             <MessageList messages={messages} saved={saved.data ?? new Set()} onReply={setReplyTo} onOpenImage={setLightbox} />
             {pending.map((p) => <PendingBubble key={p.client_id} p={p} />)}
           </>
@@ -185,13 +185,13 @@ function ChatHeader() {
   const { d } = useI18n();
   const { partner } = useApp();
   return (
-    <div className="flex items-center gap-3 border-b rule px-4 py-3 md:px-8">
-      <MemberAvatar id={partner?.id} size={38} />
+    <div className="flex items-center gap-3.5 border-b rule-soft px-4 py-3 md:px-10 md:py-6">
+      <MemberAvatar id={partner?.id} size={42} />
       <div className="min-w-0 flex-1">
-        <h1 className="display truncate text-2xl">{partner?.display_name ?? d.messages.title}</h1>
+        <h1 className="display truncate text-[1.7rem] md:text-[2.2rem]">{partner?.display_name ?? d.messages.title}</h1>
         <PartnerStatusLine compact />
       </div>
-      <Link href="/messages/saved" className="text-sm text-muted hover:text-cream" aria-label={d.messages.saved}><IconBookmark /></Link>
+      <Link href="/messages/saved" className="grid size-10 place-items-center rounded-full text-muted transition-colors hover:bg-panel hover:text-cream" aria-label={d.messages.saved} title={d.messages.saved}><IconBookmark /></Link>
     </div>
   );
 }
@@ -211,7 +211,11 @@ function MessageList({ messages, saved, onReply, onOpenImage }: {
         return (
           <Fragment key={m.id}>
             {showDate ? (
-              <li className="py-4 text-center" aria-hidden><span className="eyebrow">{formatDay(date, locale, { weekday: "long", day: "numeric", month: "long" })}</span></li>
+              <li className="flex items-center gap-4 py-5" aria-hidden>
+                <span className="h-px flex-1 bg-line-soft" />
+                <span className="serif text-sm italic text-sand">{formatDay(date, locale, { weekday: "long", day: "numeric", month: "long" })}</span>
+                <span className="h-px flex-1 bg-line-soft" />
+              </li>
             ) : null}
             <Bubble m={m} grouped={!!grouped} saved={saved.has(m.id)} onReply={onReply} onOpenImage={onOpenImage} />
           </Fragment>
@@ -226,7 +230,7 @@ function ReplyQuote({ reply }: { reply: NonNullable<Msg["reply"]> }) {
   const nameOf = useNameOf();
   const text = reply.deleted_at ? d.messages.deleted : reply.kind === "image" ? d.messages.photo : reply.kind === "voice" ? d.messages.voice : reply.body;
   return (
-    <div data-testid="reply-quote" className="mb-1.5 border-s-2 border-lavender/60 ps-2 text-xs text-muted">
+    <div data-testid="reply-quote" className="mb-2 rounded-md border-s-2 border-lavender/70 bg-ink/30 px-2.5 py-1.5 text-xs text-sand">
       <span className="font-semibold text-lilac">{nameOf(reply.sender_id)}</span>
       <p className="line-clamp-2">{text}</p>
     </div>
@@ -288,43 +292,46 @@ function Bubble({ m, grouped, saved, onReply, onOpenImage }: {
   if (m.deleted_at) {
     return (
       <li className={cx("flex", mine ? "justify-end" : "justify-start", !grouped && "pt-2")}>
-        <p className="rounded-md border border-dashed border-line px-3 py-1.5 text-sm italic text-muted">{d.messages.deleted}</p>
+        <p className="serif rounded-[var(--radius-lg)] border border-dashed border-line px-3.5 py-2 text-sm italic text-muted">{d.messages.deleted}</p>
       </li>
     );
   }
 
   return (
-    <li className={cx("group flex flex-col", mine ? "items-end" : "items-start", !grouped && "pt-2")}>
-      <div className={cx("flex max-w-[85%] items-end gap-1", mine && "flex-row-reverse")}>
-        <div className={cx("rounded-md px-3 py-2 text-[0.97rem] leading-relaxed",
-          mine ? "bg-lavender/20 text-cream" : "bg-panel text-cream")}>
+    <li className={cx("group flex flex-col", mine ? "items-end" : "items-start", !grouped && "pt-2.5")}>
+      <div className={cx("flex max-w-[86%] items-end gap-1 md:max-w-[72%]", mine && "flex-row-reverse")}>
+        <div onClick={(e) => { if (window.matchMedia("(hover: none)").matches && !(e.target as HTMLElement).closest("button,a,audio")) setMenu((v) => !v); }}
+          className={cx("rounded-[var(--radius-xl)] px-4 py-2.5 text-[1rem] leading-relaxed shadow-[0_1px_0_rgba(255,255,255,.03)_inset]",
+          mine
+            ? cx("bg-[color-mix(in_oklab,var(--color-lavender)_26%,var(--color-ink))] text-cream", !grouped && "rounded-ee-md")
+            : cx("bg-panel text-cream", !grouped && "rounded-es-md"))}>
           {m.reply ? <ReplyQuote reply={m.reply} /> : null}
           {m.kind === "image" && m.attachment_path ? (
             <PrivateImage path={m.attachment_path} alt={d.messages.photo} className="max-h-72 w-auto max-w-full rounded-md" onOpen={onOpenImage} />
           ) : null}
           {m.kind === "voice" && m.attachment_path ? <VoicePlayer path={m.attachment_path} durationMs={m.attachment_duration_ms} /> : null}
           {m.body ? <p className={cx("whitespace-pre-wrap break-words", m.kind !== "text" && "mt-1.5")}>{m.body}</p> : null}
-          <time dateTime={m.created_at} className="mt-0.5 block text-end text-[10px] text-muted">
+          <time dateTime={m.created_at} className={cx("tabular mt-1 block text-end text-[10px]", mine ? "text-lilac/80" : "text-muted")}>
             {formatTime(m.created_at, app.me.timezone, locale)}
           </time>
         </div>
         <IconButton label={d.messages.menu} aria-expanded={menu} onClick={() => setMenu((v) => !v)}
-          className="size-8 opacity-60 focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"><IconMore size={18} /></IconButton>
+          className="size-8 opacity-0 focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-40"><IconMore size={18} /></IconButton>
       </div>
       {counts.length ? (
         <div className={cx("mt-1 flex flex-wrap gap-1", mine ? "justify-end" : "justify-start")}>
           {counts.map(([emoji, c]) => (
             <button key={emoji} type="button" onClick={() => react.mutate(emoji)} aria-pressed={c.mine}
-              className={cx("rounded-full border px-1.5 text-xs", c.mine ? "border-lavender/60 bg-lavender/10" : "border-line")}>
+              className={cx("pop -mt-2 rounded-full border bg-ink px-2 py-0.5 text-sm", c.mine ? "border-lavender/70" : "border-line")}>
               {emoji}{c.n > 1 ? ` ${c.n}` : ""}
             </button>
           ))}
         </div>
       ) : null}
       {menu ? (
-        <div role="menu" className="rise mt-1 flex flex-wrap items-center gap-1 rounded-md border border-line bg-ink-2 p-1">
+        <div role="menu" className="rise z-10 mt-1.5 flex max-w-full flex-wrap items-center gap-0.5 rounded-full border border-line bg-panel px-1.5 py-1 shadow-[0_10px_30px_rgba(0,0,0,.35)]">
           {REACTIONS.map((e) => (
-            <button key={e} role="menuitem" type="button" aria-label={`${d.messages.react} ${e}`} className="rounded px-1.5 py-1 text-lg hover:bg-panel"
+            <button key={e} role="menuitem" type="button" aria-label={`${d.messages.react} ${e}`} className="grid size-9 place-items-center rounded-full text-xl transition-transform hover:scale-110 hover:bg-panel-2"
               onClick={() => { react.mutate(e); setMenu(false); }}>{e}</button>
           ))}
           <span className="mx-1 h-5 w-px bg-line" />
@@ -347,7 +354,7 @@ function PendingBubble({ p }: { p: Pending }) {
   return (
     <div className="flex flex-col items-end pt-2">
       <button type="button" disabled={p.status === "sending"} onClick={p.retry}
-        className={cx("max-w-[85%] rounded-md bg-lavender/10 px-3 py-2 text-start text-[0.97rem]", p.status === "failed" && "border border-danger/50")}>
+        className={cx("max-w-[86%] rounded-[var(--radius-xl)] rounded-ee-md bg-[color-mix(in_oklab,var(--color-lavender)_16%,var(--color-ink))] px-4 py-2.5 text-start text-[1rem]", p.status === "failed" && "border border-danger/50")}>
         <p className="whitespace-pre-wrap break-words opacity-70">
           {p.kind === "image" ? d.messages.photo : p.kind === "voice" ? d.messages.voice : p.body}
         </p>
@@ -385,16 +392,16 @@ function Composer({ onSend, replyTo, onCancelReply, disabled }: {
   };
 
   return (
-    <div className="border-t rule bg-ink px-3 pb-[calc(0.6rem+var(--safe-bottom))] pt-2 md:px-6 md:pb-4">
+    <div className="border-t rule-soft bg-ink/95 px-3 pb-3 pt-2.5 md:px-10 md:pb-6">
       {replyTo ? (
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-panel px-3 py-1.5 text-sm">
+        <div className="rise mb-2 flex items-center justify-between gap-2 border-s-2 border-lavender ps-3 text-sm">
           <span className="truncate text-muted">
             {fmt(d.messages.replyingTo, { name: nameOf(replyTo.sender_id) })}: <span className="text-cream">{replyTo.body ?? (replyTo.kind === "image" ? d.messages.photo : d.messages.voice)}</span>
           </span>
           <IconButton label={d.common.cancel} onClick={onCancelReply} className="size-7"><IconX size={16} /></IconButton>
         </div>
       ) : null}
-      <div className="flex items-end gap-1">
+      <div className="flex items-end gap-1 rounded-[var(--radius-xl)] border border-line bg-ink-2 p-1 transition-colors focus-within:border-lavender/70">
         <IconButton label={d.messages.attach} disabled={disabled} onClick={() => file.current?.click()}><IconImage /></IconButton>
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => {
           const f = e.target.files?.[0];
@@ -405,10 +412,11 @@ function Composer({ onSend, replyTo, onCancelReply, disabled }: {
         {text ? null : <VoiceRecorder disabled={disabled} onSend={(blob, ms) => onSend("voice", null, blob, ms)} />}
         <label htmlFor="composer" className="sr-only">{d.messages.placeholder}</label>
         <textarea id="composer" ref={area} rows={1} value={text} maxLength={4000} placeholder={d.messages.placeholder}
-          className="field max-h-40 min-h-10 flex-1 resize-none py-2"
+          className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-1 py-2 text-[1rem] text-cream placeholder:text-muted/80 focus:outline-none"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
-        <IconButton label={d.common.send} disabled={disabled || !text.trim()} onClick={submit} className="text-cream"><IconSend /></IconButton>
+        <IconButton label={d.common.send} disabled={disabled || !text.trim()} onClick={submit}
+          className={cx("transition-colors", text.trim() ? "bg-lavender text-ink hover:bg-lilac hover:text-ink" : "")}><IconSend /></IconButton>
       </div>
     </div>
   );

@@ -707,7 +707,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "accept_space_invite":
+            "accept_my_pending_invite":
+{ Args: { "p_invite_id": string }; Returns: string
+                           },
+"accept_space_invite":
 { Args: { "p_token": string }; Returns: string
                            },
 "activity_since":
@@ -734,6 +737,9 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: {
               "email_matches": boolean,"expires_at": string,"inviter_name": string,"space_name": string,"status": Database["public"]['Enums']["invite_status"]
             }[]
+                           },
+"get_my_pending_invite":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "get_push_public_key":
 { Args: Record<PropertyKey, never>; Returns: string

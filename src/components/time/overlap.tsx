@@ -31,14 +31,14 @@ export function useOverlap(from: number, to: number) {
   return { ...result, isLoading: q.isLoading, isError: q.isError, refetch: q.refetch };
 }
 
-function Bar<S extends string>({ segments, start, end, style, label, events }: {
-  segments: Interval<S>[]; start: number; end: number; style: Record<S, string>; label: string; events?: Invitation[];
+function Bar<S extends string>({ segments, start, end, style, label, events, strong }: {
+  segments: Interval<S>[]; start: number; end: number; style: Record<S, string>; label: string; events?: Invitation[]; strong?: boolean;
 }) {
   const span = end - start;
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-14 shrink-0 truncate text-[11px] text-muted">{label}</span>
-      <div className="relative h-2.5 flex-1 overflow-hidden rounded-sm bg-ink-2 ring-1 ring-line/60" aria-hidden>
+    <div className="flex items-center gap-3">
+      <span className={cx("w-16 shrink-0 truncate text-[11px]", strong ? "font-semibold text-sand" : "text-muted")}>{label}</span>
+      <div className={cx("relative flex-1 overflow-hidden rounded-full bg-ink-2 ring-1 ring-line-soft", strong ? "h-3.5" : "h-1.5")} aria-hidden>
         {segments.map((s, i) => (
           <span key={i} className={cx("absolute inset-y-0", style[s.state])}
             style={{ insetInlineStart: `${((s.start - start) / span) * 100}%`, width: `${((s.end - s.start) / span) * 100}%` }} />
@@ -46,7 +46,7 @@ function Bar<S extends string>({ segments, start, end, style, label, events }: {
         {events?.map((e) => {
           const s = Math.max(Date.parse(e.starts_at), start);
           const t = Math.min(Date.parse(e.ends_at), end);
-          return t > s ? <span key={e.id} className="absolute inset-y-0 border-x-2 border-cream bg-cream/40"
+          return t > s ? <span key={e.id} className="absolute inset-y-0 rounded-full bg-cream"
             style={{ insetInlineStart: `${((s - start) / span) * 100}%`, width: `${((t - s) / span) * 100}%` }} /> : null;
         })}
       </div>
@@ -57,7 +57,7 @@ function Bar<S extends string>({ segments, start, end, style, label, events }: {
 function Hours() {
   return (
     <div className="flex items-center gap-2" aria-hidden>
-      <span className="w-14 shrink-0" />
+      <span className="w-16 shrink-0" />
       <div className="relative h-4 flex-1 text-[10px] text-muted">
         {[0, 6, 12, 18, 24].map((h) => (
           <span key={h} className="absolute -translate-x-1/2 rtl:translate-x-1/2" style={{ insetInlineStart: `${(h / 24) * 100}%` }}>{h}</span>
@@ -71,11 +71,11 @@ function Legend() {
   const { d } = useI18n();
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label={d.time.legend}>
-      <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-positive" />{d.time.free}</li>
-      <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-lavender/70" />{d.time.maybe}</li>
-      <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-muted/35" />{d.time.busy}</li>
-      <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm ring-1 ring-line" />{d.time.unknown}</li>
-      <li className="flex items-center gap-1.5"><span className="h-2.5 w-1 bg-cream" />{d.events.accepted}</li>
+      <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-positive" />{d.time.free}</li>
+      <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-lavender/70" />{d.time.maybe}</li>
+      <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-muted/35" />{d.time.busy}</li>
+      <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full ring-1 ring-line" />{d.time.unknown}</li>
+      <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-cream" />{d.events.accepted}</li>
     </ul>
   );
 }
@@ -132,31 +132,32 @@ export function OverlapView() {
           <IconButton label={d.time.next} onClick={() => shift(1)}><IconChevron /></IconButton>
         </div>
       </div>
-      <h2 className="display -mt-4 text-3xl">{title}</h2>
+      <h2 className="display -mt-3 text-[2.2rem]">{title}</h2>
 
       {ov.isLoading ? <Skeleton lines={7} /> : !ov.hasMine ? (
-        <p className="text-muted">{d.home.noOverlap} <Link className="link-quiet" href="/time?tab=mine">{d.time.addAvailability}</Link></p>
+        <p className="border-s-2 border-lavender/60 ps-4 leading-relaxed text-sand">{d.home.noOverlap} <Link className="link-quiet" href="/time?tab=mine">{d.time.addAvailability}</Link></p>
       ) : null}
 
       {!ov.isLoading && mode === "week" ? (
-        <div className="space-y-5">
+        <div className="space-y-6">
           <Hours />
           {byDay.shared.map((day, i) => {
             const freeMin = totalMinutes(day.segments, "free");
             const dayEvents = accepted.filter((e) => Date.parse(e.starts_at) < day.end && Date.parse(e.ends_at) > day.start);
             return (
-              <div key={day.date} className={cx("space-y-1.5", day.date === today && "rounded-md bg-panel/50 -mx-2 px-2 py-2")}>
-                <div className="flex items-baseline justify-between">
-                  <p className={cx("text-sm font-semibold", day.date === today ? "text-cream" : "text-lilac")}>
+              <div key={day.date} className={cx("space-y-2 border-s-2 ps-3", day.date === today ? "border-lavender" : "border-transparent", day.date < today && "opacity-55")}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className={cx("serif text-[1.15rem]", day.date === today ? "text-cream" : "text-sand")}>
                     {formatDay(day.date, locale, { weekday: "long", day: "numeric" })}
+                    {day.date === today ? <span className="ms-2 text-xs text-lavender">{d.common.today}</span> : null}
                   </p>
                   {freeMin ? <p className="text-xs text-positive">{fmt(d.time.hours, { n: Math.round((freeMin / 60) * 10) / 10 })}</p> : null}
                 </div>
                 <Bar segments={byDay.mine[i].segments} start={day.start} end={day.end} style={KIND_STYLE} label={d.time.you} />
                 <Bar segments={byDay.theirs[i].segments} start={day.start} end={day.end} style={KIND_STYLE} label={partnerName} />
-                <Bar segments={day.segments} start={day.start} end={day.end} style={COMBINED_STYLE} label={d.time.together} events={dayEvents} />
+                <Bar segments={day.segments} start={day.start} end={day.end} style={COMBINED_STYLE} label={d.time.together} events={dayEvents} strong />
                 {dayEvents.map((e) => (
-                  <Link key={e.id} href={`/time/events/${e.id}`} className="block ps-16 text-xs text-cream hover:text-lilac">
+                  <Link key={e.id} href={`/time/events/${e.id}`} className="block ps-[4.75rem] text-sm text-cream hover:text-lilac">
                     {formatTime(e.starts_at, tz, locale)} · {e.title}
                   </Link>
                 ))}
@@ -182,7 +183,7 @@ export function OverlapView() {
               return (
                 <button key={day.date} type="button" onClick={() => { setAnchor(day.date); setMode("week"); }}
                   aria-label={`${formatDay(day.date, locale)} · ${free ? fmt(d.time.hours, { n: Math.round(free / 6) / 10 }) : d.time.unknown}`}
-                  className={cx("relative aspect-square rounded-sm border text-xs", day.date === today ? "border-lilac" : "border-line/60",
+                  className={cx("relative aspect-square rounded-[var(--radius-md)] border text-xs transition-colors hover:border-lavender/60", day.date === today ? "border-lilac" : "border-line-soft",
                     day.date < today && "opacity-50")}
                   style={{ background: free ? `color-mix(in oklab, var(--color-positive) ${15 + intensity * 55}%, transparent)` : maybe ? "color-mix(in oklab, var(--color-lavender) 18%, transparent)" : undefined }}>
                   <span className="absolute start-1 top-0.5">{Number(day.date.slice(8))}</span>
@@ -195,16 +196,16 @@ export function OverlapView() {
         </div>
       ) : null}
 
-      <section aria-labelledby="sugg-h" className="border-t rule pt-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="sugg-h" className="eyebrow">{d.time.suggestions}</h2>
+      <section aria-labelledby="sugg-h" className="border-t rule-soft pt-10">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <h2 id="sugg-h" className="display text-[1.6rem]">{d.time.suggestions}</h2>
           <label className="flex items-center gap-2 text-sm text-muted">{d.time.minDuration}
             <select className="field w-auto py-1 text-sm" value={minMinutes} onChange={(e) => setMinMinutes(Number(e.target.value))}>
               {[30, 60, 90, 120, 180].map((m) => <option key={m} value={m}>{formatDuration(m, locale)}</option>)}
             </select>
           </label>
         </div>
-        {ahead.isLoading ? <Skeleton lines={3} /> : !suggestions.length ? <p className="text-muted">{d.time.noSuggestions}</p> : (
+        {ahead.isLoading ? <Skeleton lines={3} /> : !suggestions.length ? <p className="serif text-lg italic text-sand">{d.time.noSuggestions}</p> : (
           <SuggestionList items={suggestions} onInvite={(s) => setDraft({ start: s.start, minutes: Math.min(s.minutes, 120) })} />
         )}
       </section>
@@ -219,17 +220,17 @@ export function SuggestionList({ items, onInvite }: { items: Suggestion[]; onInv
   const { me } = useApp();
   const today = dateInZone(now, me.timezone);
   return (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y divide-line-soft">
       {items.map((s) => {
         const day = dateInZone(s.start, me.timezone);
         return (
-          <li key={s.start} className="flex items-center justify-between gap-3 py-3">
-            <div>
-              <p>
+          <li key={s.start} className="flex items-center justify-between gap-4 py-4">
+            <div className="min-w-0">
+              <p className="serif text-[1.2rem]">
                 {day === today ? d.common.today : day === addDays(today, 1) ? d.common.tomorrow : formatDay(day, locale, { weekday: "long", day: "numeric", month: "short" })}
-                {" · "}{formatTime(s.start, me.timezone, locale)}–{formatTime(s.end, me.timezone, locale)}
               </p>
-              <p className="text-sm text-muted">
+              <p className="tabular mt-0.5 text-sand">{formatTime(s.start, me.timezone, locale)}–{formatTime(s.end, me.timezone, locale)}</p>
+              <p className="mt-0.5 text-sm text-muted">
                 <span className={cx("me-1.5 inline-block size-2 rounded-full", s.quality === "free" ? "bg-positive" : "bg-lavender")} aria-hidden />
                 {s.quality === "free" ? d.time.free : d.time.maybe} · {formatDuration(s.minutes, locale)}
               </p>

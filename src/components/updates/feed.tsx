@@ -8,9 +8,9 @@ import { useApp } from "@/components/app/context";
 import { useI18n } from "@/lib/i18n/provider";
 import { useNameOf } from "@/lib/queries";
 import { formatRelative } from "@/lib/time";
-import { Button, Chip, EmptyState, ErrorState, IconButton, PageHeader, Skeleton } from "@/components/ui";
+import { BackLink, Button, EmptyState, ErrorState, IconButton, Motif, PageHeader, Skeleton, Tabs } from "@/components/ui";
 import { MemberAvatar } from "@/components/avatar";
-import { IconBookmark, IconChevron, IconChevronBack, IconPlus, IconTrash } from "@/components/icons";
+import { IconBookmark, IconPlus, IconTrash } from "@/components/icons";
 import { UPDATE_SELECT, UpdateCard, UpdateComposer, useSavedUpdateIds, type UpdateKind, type UpdateRow } from "./shared";
 import { derived } from "@/lib/db";
 import { useToast } from "@/components/toast";
@@ -42,25 +42,25 @@ export function UpdatesFeed() {
 
   return (
     <>
-      <PageHeader title={d.updates.title}
+      <PageHeader title={d.updates.title} subtitle={d.updates.intro}
         action={<Button size="sm" onClick={() => setComposer(true)}><IconPlus size={18} />{d.updates.share}</Button>} />
-      <Link href="/updates/catch-up" className="group mb-6 flex items-center justify-between gap-4 border-y rule py-4">
-        <div>
-          <p className="display text-2xl">{d.updates.catchUp}</p>
-          <p className="text-sm text-muted">{d.updates.catchUpBody}</p>
+      <Link href="/updates/catch-up" className="group rise rise-1 mb-10 flex items-center gap-5 border-y rule-soft py-6">
+        <Motif className="w-20 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="display text-[1.6rem]"><em>{d.updates.catchUp}</em></p>
+          <p className="mt-1 text-sm leading-relaxed text-sand">{d.updates.catchUpBody}</p>
         </div>
-        <IconChevron className="text-muted group-hover:text-cream" />
+        <span aria-hidden className="text-muted transition-transform group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1">→</span>
       </Link>
-      <div className="mb-2 flex items-center gap-2">
-        <Chip active={filter === "all"} onClick={() => setFilter("all")}>{d.updates.filterAll}</Chip>
-        <Chip active={filter === "highlight"} onClick={() => setFilter("highlight")}>{d.updates.filterHighlights}</Chip>
-        <span className="flex-1" />
-        <Link href="/updates/saved" className="inline-flex items-center gap-1 text-sm text-muted hover:text-cream"><IconBookmark size={16} />{d.updates.saved}</Link>
+      <div className="mb-2 flex items-end gap-4">
+        <Tabs className="flex-1" label={d.updates.title} value={filter} onChange={setFilter}
+          options={[{ value: "all", label: d.updates.filterAll }, { value: "highlight", label: d.updates.filterHighlights }]} />
+        <Link href="/updates/saved" className="inline-flex items-center gap-1.5 pb-2.5 text-sm text-muted hover:text-cream"><IconBookmark size={16} />{d.updates.saved}</Link>
       </div>
       {q.isLoading ? <Skeleton lines={6} className="mt-6" /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !items.length ? (
-        <EmptyState body={d.updates.empty} action={<Button variant="secondary" onClick={() => setComposer(true)}>{d.updates.share}</Button>} />
+        <EmptyState title={d.updates.emptyTitle} body={d.updates.empty} action={<Button variant="secondary" onClick={() => setComposer(true)}>{d.updates.share}</Button>} />
       ) : (
-        <div className="divide-y divide-line">
+        <div className="divide-y divide-line-soft">
           {items.map((u) => <UpdateCard key={u.id} u={u} saved={saved.data?.has(u.id) ?? false} />)}
         </div>
       )}
@@ -113,7 +113,7 @@ export function UpdateDetail({ id }: { id: string }) {
     onError: (e) => toast(errorMessage(e, d), "error"),
   });
 
-  const back = <Link href="/updates" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-cream"><IconChevronBack size={16} />{d.updates.title}</Link>;
+  const back = <BackLink href="/updates">{d.updates.title}</BackLink>;
   if (u.isLoading) return <>{back}<Skeleton lines={6} /></>;
   if (u.isError) return <>{back}<ErrorState onRetry={() => u.refetch()} /></>;
   if (!u.data) return <>{back}<EmptyState title={d.errors.notFound} body={d.errors.notFoundBody} /></>;
@@ -121,8 +121,8 @@ export function UpdateDetail({ id }: { id: string }) {
     <>
       {back}
       <UpdateCard u={u.data} saved={saved.data?.has(id) ?? false} detail />
-      <section className="border-t rule pt-5" aria-labelledby="comments-h">
-        <h2 id="comments-h" className="eyebrow mb-4">{d.updates.comments}</h2>
+      <section className="border-t rule-soft pt-8" aria-labelledby="comments-h">
+        <h2 id="comments-h" className="display mb-5 text-[1.6rem]">{d.updates.comments}</h2>
         {comments.isLoading ? <Skeleton lines={2} /> : !comments.data?.length ? <p className="text-sm text-muted">{d.updates.noComments}</p> : (
           <ul className="space-y-4">
             {comments.data.map((c) => (
@@ -165,9 +165,9 @@ export function SavedUpdates() {
   });
   return (
     <>
-      <PageHeader title={d.updates.saved} back={<Link href="/updates" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-cream"><IconChevronBack size={16} />{d.updates.title}</Link>} />
+      <PageHeader title={d.updates.saved} back={<BackLink href="/updates">{d.updates.title}</BackLink>} />
       {q.isLoading ? <Skeleton lines={5} /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !q.data?.length ? <EmptyState body={d.updates.noSaved} /> : (
-        <div className="divide-y divide-line">{q.data.map(({ update }) => update && <UpdateCard key={update.id} u={update} saved />)}</div>
+        <div className="divide-y divide-line-soft">{q.data.map(({ update }) => update && <UpdateCard key={update.id} u={update} saved />)}</div>
       )}
     </>
   );
@@ -190,14 +190,16 @@ export function LatestUpdates({ limit = 2 }: { limit?: number }) {
   });
   if (q.isLoading) return <Skeleton lines={2} />;
   if (q.isError) return <ErrorState onRetry={() => q.refetch()} />;
-  if (!q.data?.length) return <p className="text-muted">{d.home.noUpdates}</p>;
+  if (!q.data?.length) return <p className="serif text-lg italic text-sand">{d.home.noUpdates}</p>;
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-6">
       {q.data.map((u) => (
         <li key={u.id}>
-          <Link href={`/updates/${u.id}`} className="block hover:text-lilac">
-            <p className="line-clamp-2">{u.body ?? (u.mood ? d.updates.moods[u.mood as keyof typeof d.updates.moods] : d.updates.kinds[u.kind])}</p>
-            <p className="text-xs text-muted">{d.updates.kinds[u.kind]} · {formatRelative(u.created_at, now, locale)}</p>
+          <Link href={`/updates/${u.id}`} className="group block border-s-2 border-lavender/50 ps-5 transition-colors hover:border-lavender">
+            <p className="serif line-clamp-4 text-[1.35rem] leading-snug text-cream">
+              {u.body ?? (u.mood ? d.updates.moods[u.mood as keyof typeof d.updates.moods] : d.updates.kinds[u.kind])}
+            </p>
+            <p className="mt-3 text-sm text-muted">{d.updates.kinds[u.kind]} · {formatRelative(u.created_at, now, locale)}</p>
           </Link>
         </li>
       ))}

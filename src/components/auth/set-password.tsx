@@ -37,7 +37,7 @@ export function SetPasswordForm({ userId, email, name }: { userId: string; email
   return (
     <AuthFrame>
       <h1 className="display text-5xl">{d.auth.setPasswordTitle}</h1>
-      <p className="mt-3 text-muted">{d.auth.setPasswordBody}</p>
+      <p className="mt-4 leading-relaxed text-sand">{d.auth.setPasswordBody}</p>
       <p className="mt-2 text-sm text-muted">{fmt(d.welcome.signedInAs, { email })}</p>
       <form onSubmit={onSubmit} noValidate className="mt-10 space-y-5">
         <Field label={d.invite.displayName} htmlFor="sp-name" error={errors.name?.message}>

@@ -31,15 +31,15 @@ export function SettingsPage() {
   const { d } = useI18n();
   return (
     <>
-      <PageHeader title={d.settings.title} />
-      <div className="space-y-10">
+      <PageHeader title={d.settings.title} subtitle={d.settings.intro} />
+      <div className="space-y-16">
         <ProfileSection />
         <InviteSection />
         <SpaceSection />
         <NotificationSection />
         <AccountSection />
         <Section title={d.settings.privacy}>
-          <p className="flex gap-2 text-sm text-muted"><IconLock size={16} className="mt-0.5 shrink-0" />{d.settings.privacyBody}</p>
+          <p className="serif flex gap-3 text-lg italic leading-relaxed text-sand"><IconLock size={18} className="mt-1.5 shrink-0 text-lavender" />{d.settings.privacyBody}</p>
         </Section>
       </div>
     </>
@@ -87,8 +87,8 @@ function ProfileSection() {
   return (
     <Section title={d.settings.profile}>
       <div className="space-y-5">
-        <div className="flex items-center gap-4">
-          <ProfileAvatar profile={me} size={64} />
+        <div className="flex items-center gap-5">
+          <ProfileAvatar profile={me} size={76} />
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" onClick={() => file.current?.click()}>{d.settings.changePhoto}</Button>
             {me.avatar_path ? <Button size="sm" variant="ghost" onClick={async () => { const old = me.avatar_path; await save.mutateAsync({ avatar_path: null }); await removeMedia("images", old); }}>{d.settings.removePhoto}</Button> : null}
@@ -102,7 +102,7 @@ function ProfileSection() {
           <Button type="submit" variant="secondary" className="self-end" disabled={!name.trim() || name.trim() === me.display_name}>{d.common.save}</Button>
         </form>
         <div>
-          <p className="mb-1.5 text-sm font-medium text-lilac">{d.settings.language}</p>
+          <p className="mb-2 text-sm font-medium text-sand">{d.settings.language}</p>
           <Segmented label={d.settings.language} value={locale} onChange={(l) => save.mutate({ locale: l })}
             options={[{ value: "en", label: d.settings.english }, { value: "ar", label: d.settings.arabic }]} />
         </div>
@@ -166,9 +166,9 @@ function InviteSection() {
           <div className="space-y-4">
             <p className="text-sm text-muted">{d.invite.inviteBody}</p>
             {link ? (
-              <div className="space-y-3 rounded-md border border-lavender/40 bg-lavender/5 p-4">
+              <div className="rise space-y-4 border-s-2 border-lavender py-1 ps-5">
                 <p className="eyebrow">{d.invite.linkReady}</p>
-                <p className="break-all font-mono text-sm text-cream" data-testid="invite-link">{link.url}</p>
+                <p className="break-all rounded-[var(--radius-md)] bg-ink-2 px-3 py-2.5 font-mono text-[13px] text-cream" data-testid="invite-link">{link.url}</p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" onClick={async () => { await navigator.clipboard.writeText(link.url); setCopied(true); setTimeout(() => setCopied(false), 2000); }}>
                     {copied ? d.common.copied : d.common.copy}
@@ -181,7 +181,7 @@ function InviteSection() {
               </div>
             ) : null}
             {invites.data?.map((i) => (
-              <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-y rule py-3 text-sm">
+              <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-y rule-soft py-3 text-sm">
                 <span>{fmt(d.invite.pending, { email: i.email })} · <span className="text-muted">{fmt(d.invite.expires, { date: formatDate(i.expires_at, app.me.timezone, locale) })}</span></span>
                 <Button size="sm" variant="ghost" loading={revoke.isPending} onClick={() => revoke.mutate(i.id)}>{d.invite.revoke}</Button>
               </div>
@@ -291,8 +291,8 @@ function NotificationSection() {
     <Section title={d.settings.notifications}>
       {q.isLoading || !p ? <Skeleton lines={4} /> : (
         <div>
-          <div className="mb-4 rounded-md border border-line p-4">
-            <p className="font-medium">{d.settings.push}</p>
+          <div className="mb-6 border-s-2 border-lavender/60 py-1 ps-4">
+            <p className="serif text-lg">{d.settings.push}</p>
             {push === "unsupported" ? <p className="mt-1 text-sm text-muted">{d.settings.pushUnsupported} {d.settings.installHelp}</p>
               : push === "denied" ? <p className="mt-1 text-sm text-muted">{d.settings.pushDenied}</p>
               : push ? (
@@ -309,10 +309,10 @@ function NotificationSection() {
           </div>
           <Toggle label={d.settings.pushAllDevices} checked={p.push_enabled} onChange={(v) => save.mutate({ push_enabled: v })} />
           <p className="eyebrow mb-1 mt-4">{d.settings.notifyAbout}</p>
-          <div className="divide-y divide-line">
+          <div className="divide-y divide-line-soft">
             {toggles.map(([k, label]) => <Toggle key={k} label={label} checked={p[k] as boolean} onChange={(v) => save.mutate({ [k]: v })} />)}
           </div>
-          <div className="mt-4 border-t rule">
+          <div className="mt-4 border-t rule-soft">
             <Toggle label={d.settings.quietHours} description={d.settings.quietHelp} checked={p.quiet_hours_enabled}
               onChange={(v) => save.mutate({ quiet_hours_enabled: v, timezone: app.me.timezone })} />
             {p.quiet_hours_enabled ? (
@@ -347,15 +347,15 @@ function AccountSection() {
   });
   return (
     <Section title={d.settings.account}>
-      <p className="mb-4 text-sm text-muted">{app.email}</p>
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (pw.length >= 8) change.mutate(); }}>
+      <p className="mb-6 text-sand">{app.email}</p>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (pw.length >= 8) change.mutate(); }}>
         <input type="email" autoComplete="username" value={app.email} readOnly hidden />
-        <div className="flex-1"><Field label={d.auth.newPassword} htmlFor="s-pw" help={d.auth.passwordRules}>
+        <Field label={d.auth.newPassword} htmlFor="s-pw" help={d.auth.passwordRules}>
           <input id="s-pw" type="password" autoComplete="new-password" minLength={8} maxLength={72} className="field" value={pw} onChange={(e) => setPw(e.target.value)} />
-        </Field></div>
-        <Button type="submit" variant="secondary" className="mb-6 self-end" disabled={pw.length < 8} loading={change.isPending}>{d.auth.changePassword}</Button>
+        </Field>
+        <Button type="submit" variant="secondary" disabled={pw.length < 8} loading={change.isPending}>{d.auth.changePassword}</Button>
       </form>
-      <div className="mt-6"><SignOutButton label={d.auth.signOut} /></div>
+      <div className="mt-8 border-t rule-soft pt-5"><SignOutButton label={d.auth.signOut} /></div>
     </Section>
   );
 }

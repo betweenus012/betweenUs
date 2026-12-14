@@ -46,7 +46,7 @@ export function MyAvailability() {
         <>
           <Section title={d.time.weekly}>
             {weekly.length ? (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-line-soft">
                 {weekly.map((e) => <EntryRow key={e.id} e={e} note={notes.data?.get(e.id)} onEdit={() => edit(e)} />)}
               </ul>
             ) : <p className="text-sm text-muted">—</p>}
@@ -54,7 +54,7 @@ export function MyAvailability() {
           <Section title={d.time.once}>
             <p className="mb-2 text-sm text-muted">{d.time.exceptionHelp}</p>
             {once.length ? (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-line-soft">
                 {once.map((e) => <EntryRow key={e.id} e={e} note={notes.data?.get(e.id)} onEdit={() => edit(e)} />)}
               </ul>
             ) : null}
@@ -189,21 +189,21 @@ function AvailabilitySheetBody({ open, onClose, editing, note, presetDate }: {
       footer={<Button type="submit" form="avail-form" block loading={save.isPending}>{d.common.save}</Button>}>
       <form id="avail-form" className="space-y-5" onSubmit={(e) => { e.preventDefault(); setError(null); save.mutate(); }}>
         <div>
-          <p className="mb-1.5 text-sm font-medium text-lilac">{d.time.kind}</p>
+          <p className="mb-2 text-sm font-medium text-sand">{d.time.kind}</p>
           <Segmented label={d.time.kind} value={f.kind} onChange={(v) => set("kind", v)} options={(["free", "tentative", "busy"] as Kind[]).map((k) => ({
             value: k, label: <span className="inline-flex items-center gap-1.5"><KindDot kind={k} />{d.time[k]}</span>,
           }))} />
         </div>
         {!editing ? (
           <div>
-            <p className="mb-1.5 text-sm font-medium text-lilac">{d.time.repeat}</p>
+            <p className="mb-2 text-sm font-medium text-sand">{d.time.repeat}</p>
             <Segmented label={d.time.repeat} value={f.recurrence} onChange={(v) => set("recurrence", v)}
               options={[{ value: "weekly", label: d.time.weekly }, { value: "once", label: d.time.once }]} />
           </div>
         ) : null}
         {f.recurrence === "weekly" ? (
           <fieldset>
-            <legend className="mb-1.5 text-sm font-medium text-lilac">{d.time.days}</legend>
+            <legend className="mb-2 text-sm font-medium text-sand">{d.time.days}</legend>
             <div className="flex flex-wrap gap-1.5">
               {d.time.weekdays.map((w, i) => (
                 <Chip key={i} active={f.days.includes(i)} onClick={() => set("days", editing ? [i] : f.days.includes(i) ? f.days.filter((x) => x !== i) : [...f.days, i])}>{w}</Chip>
@@ -242,7 +242,7 @@ function AvailabilitySheetBody({ open, onClose, editing, note, presetDate }: {
               </Field>
             </div>
             <div>
-              <p className="mb-1.5 text-sm font-medium text-lilac">{d.time.skipDate}</p>
+              <p className="mb-2 text-sm font-medium text-sand">{d.time.skipDate}</p>
               <div className="flex gap-2">
                 <label htmlFor="av-skip" className="sr-only">{d.time.skipDate}</label>
                 <input id="av-skip" type="date" className="field" min={today} value={f.skipInput} onChange={(e) => set("skipInput", e.target.value)} />

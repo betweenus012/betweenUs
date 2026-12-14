@@ -1,13 +1,11 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useApp } from "@/components/app/context";
 import { useI18n } from "@/lib/i18n/provider";
 import { dateInZone, formatDay, formatRelative, startOfWeek } from "@/lib/time";
-import { Badge, Button, ErrorState, Field, PageHeader, Skeleton } from "@/components/ui";
-import { IconChevronBack } from "@/components/icons";
+import { BackLink, Badge, Button, ErrorState, PageHeader, Skeleton } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { errorMessage } from "@/lib/errors";
 import { useNow } from "@/lib/use-now";
@@ -71,16 +69,20 @@ export function CatchUp() {
   return (
     <>
       <PageHeader title={d.catchup.title} subtitle={d.catchup.intro}
-        back={<Link href="/updates" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-cream"><IconChevronBack size={16} />{d.updates.title}</Link>} />
-      <p className="eyebrow mb-6">{fmt(d.catchup.weekOf, { date: formatDay(week, locale, { day: "numeric", month: "long" }) })}</p>
+        back={<BackLink href="/updates">{d.updates.title}</BackLink>} />
+      <p className="eyebrow mb-8">{fmt(d.catchup.weekOf, { date: formatDay(week, locale, { day: "numeric", month: "long" }) })}</p>
       {q.isLoading ? <Skeleton lines={6} /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : (
         <>
-          <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); save.mutate(true); }}>
+          <form className="space-y-9" onSubmit={(e) => { e.preventDefault(); save.mutate(true); }}>
             {PROMPTS.map((p, i) => (
-              <Field key={p} label={`${i + 1}. ${d.catchup[p]}`} htmlFor={`cu-${p}`}>
+              <div key={p}>
+                <label htmlFor={`cu-${p}`} className="mb-3 flex items-baseline gap-3">
+                  <span className="serif text-lg italic text-lavender" aria-hidden>{i + 1}</span>
+                  <span className="serif text-xl leading-snug">{d.catchup[p]}</span>
+                </label>
                 <textarea id={`cu-${p}`} rows={3} maxLength={2000} className="field resize-y" value={answers[p]}
                   onChange={(e) => setAnswers((a) => ({ ...a, [p]: e.target.value }))} />
-              </Field>
+              </div>
             ))}
             {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
             <div className="flex flex-wrap items-center gap-3">
@@ -93,19 +95,19 @@ export function CatchUp() {
             </div>
           </form>
 
-          <section className="mt-12 border-t rule pt-6" aria-labelledby="theirs-h">
+          <section className="mt-16 border-t rule-soft pt-8" aria-labelledby="theirs-h">
             <h2 id="theirs-h" className="display mb-4 text-3xl">{fmt(d.catchup.theirs, { name: partnerName })}</h2>
-            {!mine?.submitted_at ? <p className="text-muted">{fmt(d.catchup.theirsHidden, { name: partnerName })}</p>
-              : !theirs ? <p className="text-muted">{fmt(d.catchup.theirsWaiting, { name: partnerName })}</p>
+            {!mine?.submitted_at ? <p className="serif text-lg italic text-sand">{fmt(d.catchup.theirsHidden, { name: partnerName })}</p>
+              : !theirs ? <p className="serif text-lg italic text-sand">{fmt(d.catchup.theirsWaiting, { name: partnerName })}</p>
               : <Answers c={theirs} />}
           </section>
 
           {past.length ? (
-            <section className="mt-12 border-t rule pt-6">
+            <section className="mt-16 border-t rule-soft pt-8">
               <h2 className="eyebrow mb-4">{d.catchup.previous}</h2>
               <div className="space-y-3">
                 {past.map((c) => (
-                  <details key={c.id} className="group border-b rule pb-3">
+                  <details key={c.id} className="group border-b rule-soft pb-3">
                     <summary className="cursor-pointer list-none text-lilac">
                       {formatDay(c.week_start, locale, { day: "numeric", month: "long", year: "numeric" })} · {c.user_id === app.userId ? d.common.you : partnerName}
                     </summary>
@@ -124,11 +126,11 @@ export function CatchUp() {
 function Answers({ c }: { c: Catchup }) {
   const { d } = useI18n();
   return (
-    <dl className="space-y-4">
+    <dl className="space-y-6 border-s-2 border-lavender/50 ps-5">
       {PROMPTS.filter((p) => c[p]).map((p) => (
         <div key={p}>
           <dt className="eyebrow mb-1">{d.catchup[p]}</dt>
-          <dd className="whitespace-pre-wrap text-[1.02rem]">{c[p]}</dd>
+          <dd className="serif whitespace-pre-wrap text-lg leading-relaxed">{c[p]}</dd>
         </div>
       ))}
     </dl>

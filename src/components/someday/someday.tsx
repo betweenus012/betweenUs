@@ -7,7 +7,7 @@ import { useApp } from "@/components/app/context";
 import { useI18n } from "@/lib/i18n/provider";
 import { useNameOf } from "@/lib/queries";
 import { formatDate } from "@/lib/time";
-import { Badge, Button, Chip, EmptyState, ErrorState, Field, IconButton, PageHeader, Sheet, Skeleton } from "@/components/ui";
+import { Badge, Button, Chip, cx, EmptyState, ErrorState, Field, IconButton, PageHeader, Sheet, Skeleton, Tabs } from "@/components/ui";
 import { IconLink, IconPin, IconPlus, IconTrash } from "@/components/icons";
 import { useToast } from "@/components/toast";
 import { errorMessage } from "@/lib/errors";
@@ -23,7 +23,7 @@ interface Plan { id: string; created_by: string | null; title: string; descripti
 export function SomedayPage() {
   const { d } = useI18n();
   const [cat, setCat] = useState<Cat | "all">("all");
-  const [status, setStatus] = useState<Status | "open">("open");
+  const [status, setStatus] = useState<Status | "open" | "all">("open");
   const [editing, setEditing] = useState<Plan | null>(null);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<InvitationDraft | null>(null);
@@ -37,24 +37,23 @@ export function SomedayPage() {
       return data as Plan[];
     },
   });
-  const list = (q.data ?? []).filter((p) => (cat === "all" || p.category === cat) && (status === "open" ? p.status !== "completed" : p.status === status));
+  const list = (q.data ?? []).filter((p) => (cat === "all" || p.category === cat) && (status === "all" ? true : status === "open" ? p.status !== "completed" : p.status === status));
 
   return (
     <>
       <PageHeader title={d.someday.title} subtitle={d.someday.intro}
         action={<Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><IconPlus size={18} />{d.someday.add}</Button>} />
-      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label={d.someday.category}>
-        <Chip active={cat === "all"} onClick={() => setCat("all")}>{d.someday.all}</Chip>
-        {PLAN_CATEGORIES.map((c) => <Chip key={c} active={cat === c} onClick={() => setCat(c)}>{d.someday.categories[c]}</Chip>)}
-      </div>
-      <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label={d.someday.status}>
-        <Chip active={status === "open"} onClick={() => setStatus("open")}>{d.someday.all}</Chip>
+      <Tabs className="mb-5" label={d.someday.category} value={cat} onChange={setCat}
+        options={[{ value: "all" as const, label: d.someday.all }, ...PLAN_CATEGORIES.map((c) => ({ value: c, label: d.someday.categories[c] }))]} />
+      <div className="scroll-x -mx-5 mb-8 flex gap-2 px-5 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label={d.someday.status}>
+        <Chip active={status === "open"} onClick={() => setStatus("open")}>{d.someday.open}</Chip>
         {PLAN_STATUSES.map((s) => <Chip key={s} active={status === s} onClick={() => setStatus(s)}>{d.someday.statuses[s]}</Chip>)}
+        <Chip active={status === "all"} onClick={() => setStatus("all")}>{d.someday.everything}</Chip>
       </div>
       {q.isLoading ? <Skeleton lines={6} /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !list.length ? (
-        <EmptyState body={d.someday.empty} action={<Button variant="secondary" onClick={() => { setEditing(null); setOpen(true); }}>{d.someday.add}</Button>} />
+        <EmptyState title={d.someday.emptyTitle} body={d.someday.empty} tone="rose" action={<Button variant="secondary" onClick={() => { setEditing(null); setOpen(true); }}>{d.someday.add}</Button>} />
       ) : (
-        <ul className="divide-y divide-line border-y rule">
+        <ul className="divide-y divide-line-soft border-y rule-soft">
           {list.map((p) => <PlanItem key={p.id} p={p} onEdit={() => { setEditing(p); setOpen(true); }}
             onSchedule={() => setDraft({ planId: p.id, title: p.title, kind: "meetup", location: p.location ?? undefined })} />)}
         </ul>
@@ -90,16 +89,16 @@ function PlanItem({ p, onEdit, onSchedule }: { p: Plan; onEdit: () => void; onSc
     onError: (e) => toast(errorMessage(e, d), "error"),
   });
   return (
-    <li className="py-4">
+    <li className="fade py-5">
       <div className="flex items-start gap-3">
         <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-start">
-          <p className="text-[1.05rem]">{p.title}</p>
+          <p className={cx("serif text-[1.3rem] leading-snug", p.status === "completed" && "text-muted")}>{p.title}</p>
           <p className="mt-0.5 text-sm text-muted">{d.someday.categories[p.category]} · {fmt(d.someday.addedBy, { name: nameOf(p.created_by, d.common.you) })}</p>
           {p.description ? <p className="mt-1 line-clamp-2 text-sm text-muted">{p.description}</p> : null}
         </button>
         <Badge tone={p.status === "completed" ? "positive" : p.status === "planned" ? "lavender" : "muted"}>{d.someday.statuses[p.status]}</Badge>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         {p.location ? <span className="inline-flex items-center gap-1 text-muted"><IconPin size={14} />{p.location}</span> : null}
         {p.link ? <a href={p.link} target="_blank" rel="noopener noreferrer nofollow" className="link-quiet inline-flex items-center gap-1"><IconLink size={14} />{new URL(p.link).hostname}</a> : null}
         {scheduled && scheduled.status !== "cancelled" ? (
