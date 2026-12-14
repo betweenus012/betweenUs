@@ -1,0 +1,21 @@
+{
+  "name": "between-us",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "verify:env": "node scripts/verify-supabase-env.mjs",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:race": "bash supabase/tests/concurrency/two_member_race.sh",
+    "db:lint": "supabase db lint --level warning",
+    "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts"
+  },
+  "devDependencies": {
+    "supabase": "^3.6.0"
+  }
+}

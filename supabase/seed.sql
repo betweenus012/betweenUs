@@ -1,0 +1,2 @@
+-- BETWEEN US intentionally ships no seed data: no demo users, no fake content.
+-- The two members are onboarded through the real invitation flow (see README).
