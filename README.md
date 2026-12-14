@@ -2,6 +2,8 @@
 
 *Being busy shouldn't mean being disconnected.*
 
+Live: **https://between-us-olive-six.vercel.app**
+
 A private space for exactly two friends: shared time, messages, life updates, reminders, someday plans and a
 gentle connection status. It is an installable PWA in Arabic and English, with Asia/Riyadh as the default time zone.
 
@@ -45,7 +47,9 @@ Checks:
 - `npm test` (Vitest)
 - `npm run db:test` (pgTAP)
 - `npm run fn:check` and `npm run fn:unit` (Edge Functions, Deno)
-- End-to-end, against the local stack only: see [tests/e2e/README.md](tests/e2e/README.md)
+- End-to-end against the local stack: see [tests/e2e/README.md](tests/e2e/README.md)
+- End-to-end against production (approved, temporary test accounts only): see
+  [docs/production-deployment.md](docs/production-deployment.md#end-to-end-tests-against-production)
 
 `npm run verify:env` refuses to continue if the Supabase settings point at any project other than `xanqvrgdsuqrkxhxauls`.
 

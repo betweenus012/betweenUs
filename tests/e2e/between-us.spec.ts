@@ -232,15 +232,22 @@ test("mobile layout does not overflow horizontally", async () => {
   }
 });
 
-test("PWA manifest and service worker are served", async ({ request }) => {
-  const m = await request.get("/manifest.webmanifest");
-  expect(m.ok()).toBeTruthy();
-  const json = await m.json();
+test("PWA manifest and service worker are served", async () => {
+  // Fetched through the browser, exactly as a phone installing the app would.
+  const m = await friend.goto("/manifest.webmanifest");
+  expect(m?.ok()).toBeTruthy();
+  const json = await m!.json();
   expect(json.display).toBe("standalone");
   expect(json.icons.length).toBeGreaterThan(2);
-  const sw = await request.get("/sw.js");
-  expect(sw.ok()).toBeTruthy();
-  expect(await sw.text()).toContain("notificationclick");
-  const off = await request.get("/offline");
-  expect(off.ok()).toBeTruthy();
+  const sw = await friend.goto("/sw.js");
+  expect(sw?.ok()).toBeTruthy();
+  expect(await sw!.text()).toContain("notificationclick");
+  const off = await friend.goto("/offline");
+  expect(off?.ok()).toBeTruthy();
+  await friend.goto("/");
+  const registered = await friend.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    return !!reg.active;
+  });
+  expect(registered).toBe(true);
 });

@@ -46,11 +46,11 @@ test("a new message is pushed to the partner's subscribed device", async () => {
   });
   expect(reg.error).toBeNull();
 
-  const conv = await founder.sb.from("conversations").select("id, space_id").single();
+  // Sent exactly as the app sends it (space_id is filled in by the database).
+  const conv = await founder.sb.from("conversations").select("id").single();
   expect(conv.error).toBeNull();
   const sent = await founder.sb.from("messages").insert({
-    conversation_id: conv.data!.id, space_id: conv.data!.space_id, sender_id: founder.userId,
-    kind: "text", body: "Push check",
+    conversation_id: conv.data!.id, sender_id: founder.userId, kind: "text", body: "Push check",
   });
   expect(sent.error).toBeNull();
 

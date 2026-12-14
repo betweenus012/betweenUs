@@ -1,4 +1,8 @@
-# End-to-end tests (local stack only)
+# End-to-end tests
+
+`playwright.config.ts` runs against the local stack (below). `playwright.prod.config.ts` runs the same story
+against the deployed site, but only as an approved, temporary test run: see
+[docs/production-deployment.md](../../docs/production-deployment.md#end-to-end-tests-against-production).
 
 The suite drives the real app in Chromium with two people (founder on desktop,
 friend on a phone-sized viewport) plus an outsider account, against the **local**
