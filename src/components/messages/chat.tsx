@@ -38,7 +38,7 @@ export interface Msg {
 
 interface Pending { client_id: string; kind: Msg["kind"]; body: string | null; reply_to_id: string | null; status: "sending" | "failed"; retry: () => void; created_at: string }
 
-const SELECT = "id, conversation_id, sender_id, kind, body, attachment_path, attachment_duration_ms, reply_to_id, client_id, created_at, deleted_at, reactions:message_reactions(emoji, user_id), reply:messages!reply_to_id(id, body, kind, sender_id, deleted_at)";
+const SELECT = "id, conversation_id, sender_id, kind, body, attachment_path, attachment_duration_ms, reply_to_id, client_id, created_at, deleted_at, reactions:message_reactions(emoji, user_id), reply:reply_to_id(id, body, kind, sender_id, deleted_at)";
 
 export function useConversation() {
   return useQuery({
@@ -223,7 +223,7 @@ function ReplyQuote({ reply }: { reply: NonNullable<Msg["reply"]> }) {
   const nameOf = useNameOf();
   const text = reply.deleted_at ? d.messages.deleted : reply.kind === "image" ? d.messages.photo : reply.kind === "voice" ? d.messages.voice : reply.body;
   return (
-    <div className="mb-1.5 border-s-2 border-lavender/60 ps-2 text-xs text-muted">
+    <div data-testid="reply-quote" className="mb-1.5 border-s-2 border-lavender/60 ps-2 text-xs text-muted">
       <span className="font-semibold text-lilac">{nameOf(reply.sender_id)}</span>
       <p className="line-clamp-2">{text}</p>
     </div>

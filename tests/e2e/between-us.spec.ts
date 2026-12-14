@@ -67,6 +67,25 @@ test("an outsider cannot use the invitation or create a space", async ({ browser
   await outsider.context().close();
 });
 
+test("sign-in works without JavaScript and never puts credentials in the URL", async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  const urls: string[] = [];
+  page.on("request", (r) => urls.push(r.url()));
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(STRANGER.email);
+  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/login\?error=invalid/);
+  await expect(page.getByRole("alert")).toContainText("don't match");
+  await page.getByLabel("Email").fill(STRANGER.email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/welcome/);
+  expect(urls.filter((u) => u.includes("password") || u.includes(encodeURIComponent(PASSWORD)))).toEqual([]);
+  await ctx.close();
+});
+
 test("friend opens the link, creates their account and lands on Home", async () => {
   await friend.goto(new URL(inviteLink).pathname);
   await expect(friend.getByText("You're invited").first()).toBeVisible();
@@ -97,6 +116,18 @@ test("messages arrive in realtime", async () => {
   await founder.getByLabel("Write something…").fill("Hi Sara!");
   await founder.getByRole("button", { name: "Send" }).click();
   await expect(friend.getByText("Hi Sara!")).toBeVisible();
+  // Plain messages carry no reply quote.
+  await expect(friend.getByTestId("reply-quote")).toHaveCount(0);
+  // Reply to Noor's message with a reaction first.
+  const bubble = friend.locator("li", { hasText: "Hi Sara!" }).last();
+  await bubble.getByRole("button", { name: "Message options" }).click();
+  await friend.getByRole("menuitem").first().click();
+  await bubble.getByRole("button", { name: "Message options" }).click();
+  await friend.getByRole("button", { name: "Reply" }).click();
+  await friend.getByLabel("Write something…").fill("Replying to you");
+  await friend.getByLabel("Write something…").press("Enter");
+  await expect(founder.getByTestId("reply-quote")).toHaveCount(1);
+  await expect(founder.getByTestId("reply-quote")).toContainText("Hi Sara!");
   await axe(friend, "messages");
 });
 

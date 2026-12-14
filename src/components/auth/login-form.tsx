@@ -13,10 +13,10 @@ import { setLocaleCookie } from "@/components/app/locale-sync";
 import { isLocale } from "@/lib/i18n";
 import { IconLock } from "@/components/icons";
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next, initialError }: { next: string; initialError?: boolean }) {
   const { d } = useI18n();
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError ? d.auth.invalidCredentials : null);
   const schema = z.object({
     email: z.string().trim().email(d.common.invalid),
     password: z.string().min(1, d.common.required),
@@ -38,7 +38,8 @@ export function LoginForm({ next }: { next: string }) {
     <AuthFrame>
       <h1 className="display text-5xl">{d.auth.signInTitle}</h1>
       <p className="mt-3 text-muted">{d.auth.signInBody}</p>
-      <form onSubmit={onSubmit} noValidate className="mt-10 space-y-5">
+      <form onSubmit={onSubmit} method="post" action="/auth/login" noValidate className="mt-10 space-y-5">
+        <input type="hidden" name="next" value={next} />
         <Field label={d.auth.email} htmlFor="email" error={errors.email?.message}>
           <input id="email" type="email" autoComplete="email" inputMode="email" className="field" aria-invalid={!!errors.email} {...register("email")} />
         </Field>
