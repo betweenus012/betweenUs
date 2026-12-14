@@ -20,6 +20,8 @@ drop function if exists public.push_vapid_keys(jsonb);
 drop function if exists public.push_claim(uuid);
 drop function if exists public.push_record_result(uuid, boolean, boolean);
 drop function if exists public.get_push_public_key();
+drop function if exists public.invite_redeem_preview(text);
+drop function if exists public.invite_accept_for_user(text, uuid);
 delete from vault.secrets where name in ('between_us_push_secret', 'between_us_functions_url');
 
 -- 0008 schedules, push dispatch, realtime

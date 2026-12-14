@@ -9,11 +9,15 @@ with checks(check_name, expected, actual) as (
   ('push RPCs hidden from users',   '0',  (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                                              where n.nspname = 'public' and p.proname like 'push\_%'
                                                and has_function_privilege('authenticated', p.oid, 'execute'))),
+  ('invite redeem RPCs hidden',     '0',  (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                                             where n.nspname = 'public' and p.proname like 'invite\_%'
+                                               and (has_function_privilege('authenticated', p.oid, 'execute')
+                                                    or has_function_privilege('anon', p.oid, 'execute')))),
   ('public RLS policies',           '57', (select count(*)::text from pg_policies where schemaname = 'public')),
   ('storage policies (between-us)', '3',  (select count(*)::text from pg_policies where schemaname = 'storage' and policyname like 'between-us media:%')),
-  ('API functions (public)',        '20', (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public')),
+  ('API functions (public)',        '22', (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public')),
   ('enum types (public)',           '14', (select count(*)::text from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname = 'public' and t.typtype = 'e')),
-  ('private functions',             '33', (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private')),
+  ('private functions',             '34', (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private')),
   ('indexes public+private',        '56', (select count(*)::text from pg_indexes where schemaname in ('public', 'private'))),
   ('triggers on public tables',     '34', (select count(*)::text from pg_trigger t join pg_class c on c.oid = t.tgrelid
                                              join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and not t.tgisinternal)),
