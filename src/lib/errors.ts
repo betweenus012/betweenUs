@@ -1,0 +1,18 @@
+import type { Dictionary } from "./i18n";
+
+/** Maps Supabase/PostgREST/function errors to calm user-facing copy. */
+export function errorMessage(err: unknown, d: Dictionary): string {
+  const e = err as { message?: string; code?: string; status?: number; name?: string } | null;
+  const msg = e?.message ?? "";
+  if (typeof navigator !== "undefined" && !navigator.onLine) return d.errors.network;
+  if (/Failed to fetch|NetworkError|network/i.test(msg)) return d.errors.network;
+  if (e?.code === "42501" || /permission denied|row-level security/i.test(msg)) return d.errors.notAllowed;
+  if (/event_in_past/.test(msg)) return d.events.inPast;
+  if (/no_partner/.test(msg)) return d.events.noPartner;
+  if (/invalid_time_range/.test(msg)) return d.time.invalidRange;
+  if (/space_full/.test(msg)) return d.invite.full;
+  if (/invalid_email/.test(msg)) return d.common.invalid;
+  if (/Invalid login credentials/i.test(msg)) return d.auth.invalidCredentials;
+  if (/rate limit|too many/i.test(msg)) return d.auth.rateLimited;
+  return d.errors.generic;
+}

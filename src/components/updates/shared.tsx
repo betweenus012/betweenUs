@@ -1,0 +1,305 @@
+"use client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { useApp } from "@/components/app/context";
+import { useI18n } from "@/lib/i18n/provider";
+import { useNameOf } from "@/lib/queries";
+import { formatDateTime, formatRelative } from "@/lib/time";
+import { derived } from "@/lib/db";
+import { MediaError, prepareImage, removeMedia, uploadMedia } from "@/lib/media";
+import { Badge, Button, cx, Field, IconButton, Segmented, Sheet } from "@/components/ui";
+import { MemberAvatar } from "@/components/avatar";
+import { IconBookmark, IconBookmarkFill, IconChat, IconImage, IconTrash, IconX } from "@/components/icons";
+import { Lightbox, PrivateImage, useRecorder, VoicePlayer } from "@/components/media";
+import { useToast } from "@/components/toast";
+import { errorMessage } from "@/lib/errors";
+import { REACTIONS } from "@/components/messages/chat";
+import { useNow } from "@/lib/use-now";
+
+export type UpdateKind = "text" | "photo" | "voice" | "mood" | "highlight";
+export const MOODS = ["joyful", "calm", "grateful", "proud", "excited", "tired", "stressed", "sad", "anxious", "meh"] as const;
+export type Mood = (typeof MOODS)[number];
+export const MOOD_EMOJI: Record<Mood, string> = {
+  joyful: "☀️", calm: "🌿", grateful: "🤍", proud: "✨", excited: "🎈", tired: "🌙", stressed: "🌀", sad: "🌧️", anxious: "🫧", meh: "〰️",
+};
+
+export interface UpdateRow {
+  id: string;
+  author_id: string | null;
+  kind: UpdateKind;
+  body: string | null;
+  mood: Mood | null;
+  created_at: string;
+  updated_at: string;
+  attachments: { id: string; kind: "image" | "audio"; storage_path: string; duration_ms: number | null; position: number }[];
+  reactions: { emoji: string; user_id: string }[];
+  comments: { count: number }[];
+}
+
+export const UPDATE_SELECT =
+  "id, author_id, kind, body, mood, created_at, updated_at, attachments:update_attachments(id, kind, storage_path, duration_ms, position), reactions:update_reactions(emoji, user_id), comments:update_comments(count)";
+
+export function useSavedUpdateIds() {
+  const { userId } = useApp();
+  return useQuery({
+    queryKey: ["updates", "saved-ids"],
+    queryFn: async () => {
+      const { data, error } = await supabaseBrowser().from("saved_updates").select("update_id").eq("user_id", userId);
+      if (error) throw error;
+      return new Set(data.map((r) => r.update_id));
+    },
+  });
+}
+
+export function UpdateCard({ u, saved, detail }: { u: UpdateRow; saved: boolean; detail?: boolean }) {
+  const now = useNow();
+  const { d, locale } = useI18n();
+  const app = useApp();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const nameOf = useNameOf();
+  const [light, setLight] = useState<string | null>(null);
+  const mine = u.author_id === app.userId;
+  const images = u.attachments.filter((a) => a.kind === "image").sort((a, b) => a.position - b.position);
+  const audio = u.attachments.find((a) => a.kind === "audio");
+  const counts = useMemo(() => {
+    const m = new Map<string, { n: number; mine: boolean }>();
+    for (const r of u.reactions) {
+      const e = m.get(r.emoji) ?? { n: 0, mine: false };
+      m.set(r.emoji, { n: e.n + 1, mine: e.mine || r.user_id === app.userId });
+    }
+    return m;
+  }, [u.reactions, app.userId]);
+
+  const react = useMutation({
+    mutationFn: async (emoji: string) => {
+      const sb = supabaseBrowser();
+      const { error } = counts.get(emoji)?.mine
+        ? await sb.from("update_reactions").delete().match({ update_id: u.id, user_id: app.userId, emoji })
+        : await sb.from("update_reactions").insert(derived("update_reactions", { update_id: u.id, user_id: app.userId, emoji }));
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["updates"] }),
+    onError: (e) => toast(errorMessage(e, d), "error"),
+  });
+  const toggleSave = useMutation({
+    mutationFn: async () => {
+      const sb = supabaseBrowser();
+      const { error } = saved
+        ? await sb.from("saved_updates").delete().match({ user_id: app.userId, update_id: u.id })
+        : await sb.from("saved_updates").insert({ user_id: app.userId, update_id: u.id });
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["updates"] }),
+    onError: (e) => toast(errorMessage(e, d), "error"),
+  });
+  const remove = useMutation({
+    mutationFn: async () => {
+      const sb = supabaseBrowser();
+      const { error } = await sb.from("life_updates").delete().eq("id", u.id);
+      if (error) throw error;
+      await Promise.all(u.attachments.map((a) => removeMedia(a.kind === "image" ? "images" : "voice", a.storage_path)));
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["updates"] }); if (detail) history.back(); },
+    onError: (e) => toast(errorMessage(e, d), "error"),
+  });
+
+  const commentCount = u.comments[0]?.count ?? 0;
+  const highlight = u.kind === "highlight";
+
+  return (
+    <article className={cx("py-6", highlight && "relative")} aria-labelledby={`u-${u.id}`}>
+      <header className="mb-3 flex items-center gap-3">
+        <MemberAvatar id={u.author_id} size={32} />
+        <div className="min-w-0 flex-1">
+          <p id={`u-${u.id}`} className="text-sm font-semibold">{nameOf(u.author_id, d.common.you)}</p>
+          <p className="text-xs text-muted">
+            <time dateTime={u.created_at} title={formatDateTime(u.created_at, app.me.timezone, locale)}>
+              {formatRelative(u.created_at, now, locale)}
+            </time>
+            {u.updated_at !== u.created_at && Date.parse(u.updated_at) - Date.parse(u.created_at) > 60_000 ? ` · ${d.updates.edited}` : ""}
+          </p>
+        </div>
+        {highlight ? <Badge>{d.updates.kinds.highlight}</Badge> : null}
+      </header>
+
+      {u.mood ? (
+        <p className="display mb-2 text-2xl text-lilac"><span aria-hidden>{MOOD_EMOJI[u.mood]} </span>{d.updates.moods[u.mood]}</p>
+      ) : null}
+      {u.body ? (
+        <p className={cx("whitespace-pre-wrap break-words", highlight ? "display text-[1.6rem] leading-snug" : "text-[1.02rem] leading-relaxed")}>
+          {detail || u.body.length < 600 ? u.body : <>{u.body.slice(0, 560)}… <Link className="link-quiet" href={`/updates/${u.id}`}>{d.updates.open}</Link></>}
+        </p>
+      ) : null}
+      {images.length ? (
+        <div className={cx("mt-3 grid gap-1.5", images.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
+          {images.map((a) => (
+            <PrivateImage key={a.id} path={a.storage_path} alt={d.messages.photo} onOpen={setLight}
+              className={cx("w-full rounded-md", images.length === 1 ? "max-h-[28rem]" : "aspect-square")} />
+          ))}
+        </div>
+      ) : null}
+      {audio ? <div className="mt-3"><VoicePlayer path={audio.storage_path} durationMs={audio.duration_ms} /></div> : null}
+
+      <footer className="mt-4 flex flex-wrap items-center gap-1">
+        {REACTIONS.slice(0, 4).map((e) => {
+          const c = counts.get(e);
+          return (
+            <button key={e} type="button" aria-pressed={!!c?.mine} aria-label={`${d.messages.react} ${e}`}
+              onClick={() => react.mutate(e)}
+              className={cx("rounded-full border px-2 py-0.5 text-sm", c?.mine ? "border-lavender/60 bg-lavender/10" : "border-line opacity-80 hover:opacity-100")}>
+              {e}{c ? <span className="ms-1 text-xs text-muted">{c.n}</span> : null}
+            </button>
+          );
+        })}
+        <span className="flex-1" />
+        {detail ? null : (
+          <Link href={`/updates/${u.id}`} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-muted hover:text-cream">
+            <IconChat size={18} />{commentCount ? commentCount : <span className="sr-only">{d.updates.comments}</span>}
+          </Link>
+        )}
+        <IconButton label={saved ? d.updates.unsave : d.updates.save} onClick={() => toggleSave.mutate()}>
+          {saved ? <IconBookmarkFill size={18} /> : <IconBookmark size={18} />}
+        </IconButton>
+        {mine ? (
+          <IconButton label={d.common.delete} className="hover:text-danger" onClick={() => { if (confirm(d.common.confirmDelete)) remove.mutate(); }}>
+            <IconTrash size={18} />
+          </IconButton>
+        ) : null}
+      </footer>
+      <Lightbox url={light} onClose={() => setLight(null)} alt={d.messages.photo} />
+    </article>
+  );
+}
+
+export function UpdateComposer({ open, onClose, initialKind = "text" }: { open: boolean; onClose: () => void; initialKind?: UpdateKind }) {
+  const { d } = useI18n();
+  const app = useApp();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [kind, setKind] = useState<UpdateKind>(initialKind);
+  const [body, setBody] = useState("");
+  const [mood, setMood] = useState<Mood | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const rec = useRecorder();
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const reset = () => { setBody(""); setMood(null); setFiles([]); setError(null); rec.reset(); setKind(initialKind); };
+  const close = () => { if (!busy) { reset(); onClose(); } };
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const text = body.trim();
+    if ((kind === "text" || kind === "highlight") && !text) return setError(d.common.required);
+    if (kind === "mood" && !mood) return setError(d.updates.moodLabel);
+    if (kind === "photo" && !files.length) return setError(d.updates.addPhotos);
+    if (kind === "voice" && !rec.blob) return setError(d.messages.record);
+    setBusy(true);
+    const sb = supabaseBrowser();
+    const uploaded: { bucket: "images" | "voice"; path: string }[] = [];
+    let updateId: string | null = null;
+    try {
+      if (kind === "photo") {
+        for (const f of files) uploaded.push({ bucket: "images", path: await uploadMedia("images", app.spaceId, app.userId, "updates", await prepareImage(f)) });
+      }
+      if (kind === "voice" && rec.blob) uploaded.push({ bucket: "voice", path: await uploadMedia("voice", app.spaceId, app.userId, "updates", rec.blob) });
+      const { data, error } = await sb.from("life_updates").insert({
+        space_id: app.spaceId, author_id: app.userId, kind, body: text ? text.slice(0, 5000) : null, mood: kind === "mood" ? mood : null,
+      }).select("id").single();
+      if (error) throw error;
+      updateId = data.id;
+      if (uploaded.length) {
+        const { error: aErr } = await sb.from("update_attachments").insert(uploaded.map((u, i) => derived("update_attachments", {
+          update_id: data.id, uploader_id: app.userId, kind: u.bucket === "images" ? "image" : "audio",
+          storage_path: u.path, position: i, duration_ms: u.bucket === "voice" ? rec.durationMs : null,
+        })));
+        if (aErr) throw aErr;
+      }
+      await qc.invalidateQueries({ queryKey: ["updates"] });
+      setBusy(false);
+      reset();
+      onClose();
+    } catch (err) {
+      if (updateId) await sb.from("life_updates").delete().eq("id", updateId);
+      await Promise.all(uploaded.map((u) => removeMedia(u.bucket, u.path)));
+      setBusy(false);
+      if (err instanceof MediaError) setError(err.reason === "too_large" ? d.messages.tooLarge : d.messages.unsupported);
+      else { setError(errorMessage(err, d)); toast(errorMessage(err, d), "error"); }
+    }
+  }
+
+  const kinds: UpdateKind[] = ["text", "photo", "voice", "mood", "highlight"];
+  return (
+    <Sheet open={open} onClose={close} title={d.updates.share}
+      footer={<Button type="submit" form="update-form" block loading={busy} loadingText={d.updates.posting}>{d.updates.post}</Button>}>
+      <form id="update-form" onSubmit={submit} className="space-y-5">
+        <Segmented label={d.updates.share} value={kind} onChange={(k) => { setKind(k); setError(null); }}
+          options={kinds.map((k) => ({ value: k, label: d.updates.kinds[k] }))} size="sm" />
+        {kind === "mood" ? (
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium text-lilac">{d.updates.moodLabel}</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {MOODS.map((m) => (
+                <button key={m} type="button" aria-pressed={mood === m} onClick={() => setMood(m)}
+                  className={cx("rounded-md border px-3 py-2 text-start text-sm", mood === m ? "border-lavender bg-lavender/15" : "border-line text-muted hover:text-cream")}>
+                  <span aria-hidden>{MOOD_EMOJI[m]}</span> {d.updates.moods[m]}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
+        {kind === "photo" ? (
+          <div>
+            <div className="grid grid-cols-4 gap-2">
+              {files.map((f, i) => (
+                <div key={i} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={URL.createObjectURL(f)} alt="" className="aspect-square w-full rounded-md object-cover" />
+                  <button type="button" aria-label={d.common.delete} onClick={() => setFiles((l) => l.filter((_, j) => j !== i))}
+                    className="absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-ink/80"><IconX size={14} /></button>
+                </div>
+              ))}
+              {files.length < 10 ? (
+                <button type="button" onClick={() => fileInput.current?.click()}
+                  className="grid aspect-square place-items-center rounded-md border border-dashed border-line text-muted hover:text-cream" aria-label={d.updates.addPhotos}>
+                  <IconImage />
+                </button>
+              ) : null}
+            </div>
+            <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => {
+              const picked = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              setFiles((l) => [...l, ...picked].slice(0, 10));
+            }} />
+          </div>
+        ) : null}
+        {kind === "voice" ? (
+          <div className="rounded-md border border-line p-3">
+            {rec.state === "recording" ? (
+              <div className="flex items-center justify-between"><span role="status" className="text-sm text-muted">● {rec.seconds}s</span>
+                <Button size="sm" variant="secondary" onClick={rec.stop}>{d.messages.stop}</Button></div>
+            ) : rec.blob ? (
+              <div className="flex items-center justify-between"><span className="text-sm">{d.messages.voice} · {rec.seconds}s</span>
+                <Button size="sm" variant="ghost" onClick={rec.reset}>{d.messages.discard}</Button></div>
+            ) : (
+              <Button size="sm" variant="secondary" onClick={rec.start}>{d.messages.record}</Button>
+            )}
+            {rec.state === "denied" || rec.state === "unsupported" ? <p role="alert" className="mt-2 text-sm text-danger">{d.messages.micDenied}</p> : null}
+          </div>
+        ) : null}
+        <Field label={kind === "highlight" ? d.updates.kinds.highlight : d.updates.kinds.text} htmlFor="update-body"
+          optional={kind === "photo" || kind === "voice" || kind === "mood"}>
+          <textarea id="update-body" rows={kind === "text" ? 5 : 3} maxLength={5000} className="field resize-y"
+            placeholder={kind === "highlight" ? d.updates.highlightPlaceholder : d.updates.bodyPlaceholder}
+            value={body} onChange={(e) => setBody(e.target.value)} />
+        </Field>
+        {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+      </form>
+    </Sheet>
+  );
+}

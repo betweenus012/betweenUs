@@ -738,6 +738,12 @@ isOneToOne: false
 "get_push_public_key":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"invite_accept_for_user":
+{ Args: { "p_token": string,"p_user_id": string }; Returns: string
+                           },
+"invite_redeem_preview":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "mark_all_notifications_read":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
