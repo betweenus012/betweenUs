@@ -39,21 +39,39 @@ function RealtimeBridge({ spaceId, userId }: { spaceId: string; userId: string }
     const invalidate = (table: string) => {
       for (const key of TABLE_KEYS[table] ?? []) void qc.invalidateQueries({ queryKey: key });
     };
-    let channel = sb.channel(`space:${spaceId}`);
-    for (const table of Object.keys(TABLE_KEYS)) {
-      const filter = table === "notifications" ? `recipient_id=eq.${userId}` : `space_id=eq.${spaceId}`;
-      channel = channel
-        .on("postgres_changes", { event: "INSERT", schema: "public", table, filter }, () => invalidate(table))
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table, filter }, () => invalidate(table))
-        // Delete events cannot be filtered; they only carry primary keys.
-        .on("postgres_changes", { event: "DELETE", schema: "public", table }, () => invalidate(table));
-    }
-    channel.subscribe();
+    let cancelled = false;
+    let channel: ReturnType<typeof sb.channel> | null = null;
+    let subscribedOnce = false;
+
+    // Realtime must join with the user's token (not the anon key), otherwise RLS
+    // hides every row change. The cookie session loads asynchronously, so wait for it.
+    void (async () => {
+      const { data } = await sb.auth.getSession();
+      if (data.session) await sb.realtime.setAuth(data.session.access_token);
+      if (cancelled) return;
+      let ch = sb.channel(`space:${spaceId}`);
+      for (const table of Object.keys(TABLE_KEYS)) {
+        const filter = table === "notifications" ? `recipient_id=eq.${userId}` : `space_id=eq.${spaceId}`;
+        ch = ch
+          .on("postgres_changes", { event: "INSERT", schema: "public", table, filter }, () => invalidate(table))
+          .on("postgres_changes", { event: "UPDATE", schema: "public", table, filter }, () => invalidate(table))
+          // Delete events cannot be filtered; they only carry primary keys.
+          .on("postgres_changes", { event: "DELETE", schema: "public", table }, () => invalidate(table));
+      }
+      channel = ch.subscribe((status) => {
+        if (status !== "SUBSCRIBED") return;
+        // After a reconnect, refetch everything to catch up on missed changes.
+        if (subscribedOnce) void qc.invalidateQueries();
+        subscribedOnce = true;
+      });
+    })();
+
     const onAuth = sb.auth.onAuthStateChange((_e, session) => {
       if (session?.access_token) void sb.realtime.setAuth(session.access_token);
     });
     return () => {
-      void sb.removeChannel(channel);
+      cancelled = true;
+      if (channel) void sb.removeChannel(channel);
       onAuth.data.subscription.unsubscribe();
     };
   }, [qc, spaceId, userId]);

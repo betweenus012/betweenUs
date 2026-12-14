@@ -1,0 +1,197 @@
+import { test, expect, type Browser, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { FOUNDER, FRIEND, PASSWORD, STRANGER } from "./fixtures";
+
+// One serial story through the whole product with two real people (and one outsider).
+test.describe.configure({ mode: "serial" });
+
+let founder: Page;
+let friend: Page;
+let inviteLink = "";
+
+async function newPerson(browser: Browser, mobile: boolean) {
+  const ctx = await browser.newContext(mobile
+    ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, timezoneId: "Asia/Riyadh", locale: "en-US" }
+    : { viewport: { width: 1280, height: 860 }, timezoneId: "Asia/Riyadh", locale: "en-US" });
+  return ctx.newPage();
+}
+
+async function signIn(page: Page, email: string) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+async function axe(page: Page, label: string) {
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(bad.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target}`)).toEqual([]);
+}
+
+test.beforeAll(async ({ browser }) => {
+  founder = await newPerson(browser, false);
+  friend = await newPerson(browser, true);
+});
+
+test("unauthenticated visitors are sent to sign in", async () => {
+  await friend.goto("/messages");
+  await expect(friend).toHaveURL(/\/login\?next=%2Fmessages/);
+  await axe(friend, "login");
+});
+
+test("founder signs in, creates the space and an invitation link", async () => {
+  await signIn(founder, FOUNDER.email);
+  await expect(founder).toHaveURL(/\/welcome/);
+  await founder.getByRole("button", { name: "Create our space" }).click();
+  await expect(founder).toHaveURL(/\/settings/);
+  await founder.getByLabel("Friend's email").fill(FRIEND.email);
+  await founder.getByRole("button", { name: "Create invitation link" }).click();
+  const link = founder.getByTestId("invite-link");
+  await expect(link).toContainText("/invite/");
+  inviteLink = (await link.textContent())!.trim();
+  expect(inviteLink).toMatch(/\/invite\/[0-9a-f]{64}$/);
+});
+
+test("an outsider cannot use the invitation or create a space", async ({ browser }) => {
+  const outsider = await newPerson(browser, true);
+  await signIn(outsider, STRANGER.email);
+  await expect(outsider).toHaveURL(/\/welcome/);
+  await expect(outsider.getByRole("heading", { name: "Waiting for an invitation" })).toBeVisible();
+  await expect(outsider.getByRole("button", { name: "Create our space" })).toHaveCount(0);
+  await outsider.goto(new URL(inviteLink).pathname);
+  await expect(outsider.getByText(`signed in as ${STRANGER.email}`, { exact: false }).first()).toBeVisible();
+  await expect(outsider.getByRole("button", { name: "Accept invitation" })).toHaveCount(0);
+  await outsider.goto("/messages");
+  await expect(outsider).toHaveURL(/\/welcome/);
+  await outsider.context().close();
+});
+
+test("friend opens the link, creates their account and lands on Home", async () => {
+  await friend.goto(new URL(inviteLink).pathname);
+  await expect(friend.getByText("You're invited").first()).toBeVisible();
+  await expect(friend.getByText(`This invitation is for ${FRIEND.email}.`)).toBeVisible();
+  await axe(friend, "invite");
+  await friend.getByLabel("What should they call you?").fill(FRIEND.name);
+  await friend.getByLabel("Choose a password").fill(PASSWORD);
+  await friend.getByRole("button", { name: "Join" }).click();
+  await expect(friend).toHaveURL(/\/$/);
+  await expect(friend.getByRole("heading", { level: 1 })).toContainText(FRIEND.name);
+  await axe(friend, "home");
+});
+
+test("the used link cannot be reused", async ({ browser }) => {
+  const anon = await (await browser.newContext()).newPage();
+  await anon.goto(new URL(inviteLink).pathname);
+  await expect(anon.getByText("already been used", { exact: false })).toBeVisible();
+  await anon.context().close();
+});
+
+test("messages arrive in realtime", async () => {
+  await founder.goto("/messages");
+  await friend.goto("/messages");
+  await expect(founder.getByLabel("Write something…")).toBeEnabled();
+  await friend.getByLabel("Write something…").fill("Hello from Sara");
+  await friend.getByLabel("Write something…").press("Enter");
+  await expect(founder.getByText("Hello from Sara")).toBeVisible();
+  await founder.getByLabel("Write something…").fill("Hi Sara!");
+  await founder.getByRole("button", { name: "Send" }).click();
+  await expect(friend.getByText("Hi Sara!")).toBeVisible();
+  await axe(friend, "messages");
+});
+
+test("connection status is shared, never inferred", async () => {
+  await friend.goto("/");
+  await friend.getByRole("radio", { name: "Thinking of you" }).click();
+  await expect(friend.getByRole("radio", { name: "Thinking of you" })).toHaveAttribute("aria-checked", "true");
+  await founder.goto("/");
+  await expect(founder.getByText("Thinking of you").first()).toBeVisible();
+});
+
+test("a call invitation can be sent and accepted", async () => {
+  await founder.goto("/time?tab=plans");
+  await founder.getByRole("button", { name: "New invitation" }).first().click();
+  await founder.getByLabel("Title").fill("Coffee call");
+  await founder.getByRole("button", { name: "Send invitation" }).click();
+  await expect(founder).toHaveURL(/\/time\/events\/[0-9a-f-]{36}/);
+
+  await friend.goto("/");
+  await expect(friend.getByText("Coffee call")).toBeVisible();
+  await friend.getByText("Coffee call").click();
+  await friend.getByRole("button", { name: "Accept", exact: true }).click();
+  await expect(friend.getByText("Confirmed").first()).toBeVisible();
+  await axe(friend, "event");
+
+  await founder.goto("/");
+  await expect(founder.getByText("Coffee call")).toBeVisible();
+});
+
+test("reminders and life updates are shared", async () => {
+  await founder.goto("/reminders?new=1");
+  await founder.getByLabel("What").fill("Sara's dentist appointment");
+  await founder.getByRole("button", { name: "Save" }).click();
+  await expect(founder.getByText("Sara's dentist appointment")).toBeVisible();
+
+  await friend.goto("/updates?new=1");
+  await friend.locator("#update-body").fill("Finished the big project today!");
+  await friend.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(friend.getByText("Finished the big project today!")).toBeVisible();
+
+  await founder.goto("/updates");
+  await expect(founder.getByText("Finished the big project today!")).toBeVisible();
+  await friend.goto("/reminders");
+  await expect(friend.getByText("Sara's dentist appointment")).toBeVisible();
+  await axe(friend, "reminders");
+});
+
+test("someday ideas can be added", async () => {
+  await friend.goto("/someday");
+  await friend.getByRole("button", { name: "Add idea" }).first().click();
+  await friend.getByRole("textbox", { name: "Idea" }).fill("Try the new café downtown");
+  await friend.getByRole("button", { name: "Save" }).click();
+  await expect(friend.getByText("Try the new café downtown")).toBeVisible();
+  await founder.goto("/someday");
+  await expect(founder.getByText("Try the new café downtown")).toBeVisible();
+  await axe(friend, "someday");
+});
+
+test("switching to Arabic renders right-to-left", async () => {
+  await friend.goto("/settings");
+  await friend.getByText("العربية", { exact: true }).click();
+  await expect(friend.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(friend.locator("html")).toHaveAttribute("lang", "ar");
+  await friend.goto("/");
+  await expect(friend.locator("html")).toHaveAttribute("dir", "rtl");
+  await axe(friend, "home-ar");
+  await friend.goto("/settings");
+  await friend.getByText("English", { exact: true }).click();
+  await expect(friend.locator("html")).toHaveAttribute("dir", "ltr");
+});
+
+test("the space is complete: no further invitations", async () => {
+  await founder.goto("/settings");
+  await expect(founder.getByLabel("Friend's email")).toHaveCount(0);
+  await axe(founder, "settings");
+});
+
+test("mobile layout does not overflow horizontally", async () => {
+  for (const path of ["/", "/time", "/messages", "/updates", "/someday", "/reminders", "/settings"]) {
+    await friend.goto(path);
+    await friend.waitForLoadState("networkidle");
+    const overflow = await friend.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+});
+
+test("PWA manifest and service worker are served", async ({ request }) => {
+  const m = await request.get("/manifest.webmanifest");
+  expect(m.ok()).toBeTruthy();
+  const json = await m.json();
+  expect(json.display).toBe("standalone");
+  expect(json.icons.length).toBeGreaterThan(2);
+  const sw = await request.get("/sw.js");
+  expect(sw.ok()).toBeTruthy();
+  expect(await sw.text()).toContain("notificationclick");
+  const off = await request.get("/offline");
+  expect(off.ok()).toBeTruthy();
+});

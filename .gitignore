@@ -29,3 +29,7 @@ supabase/functions/deno.lock
 supabase/functions/.local-ca.pem
 supabase/functions/.env.local
 deno.lock
+
+# Playwright
+/test-results/
+/playwright-report/
