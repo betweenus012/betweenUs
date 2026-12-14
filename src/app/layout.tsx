@@ -6,6 +6,7 @@ import { dictionary, dir } from "@/lib/i18n";
 import { requestLocale } from "@/lib/i18n/server";
 import { QueryProvider } from "@/components/app/providers";
 import { ServiceWorker } from "@/components/app/service-worker";
+import { AuthLinkHandler } from "@/components/auth/auth-link-handler";
 
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap", axes: ["opsz", "SOFT"] });
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
@@ -44,6 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <I18nProvider locale={locale}>
           <QueryProvider>{children}</QueryProvider>
+          <AuthLinkHandler />
         </I18nProvider>
         <ServiceWorker />
       </body>

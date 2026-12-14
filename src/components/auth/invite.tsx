@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
@@ -32,8 +31,10 @@ async function invokeAcceptInvite(body: Record<string, unknown>) {
 
 export function InviteView({ token, signedInEmail }: { token: string; signedInEmail: string | null }) {
   const { d, fmt, locale } = useI18n();
-  const router = useRouter();
   const signedIn = !!signedInEmail;
+  // The friend is a member before onDone runs (the server adds them, then they sign in).
+  // A full page load means the space renders from a fresh request carrying the new session.
+  const enterSpace = () => window.location.replace("/");
 
   const preview = useQuery({
     queryKey: ["invite", token, signedIn],
@@ -73,7 +74,7 @@ export function InviteView({ token, signedInEmail }: { token: string; signedInEm
           <p className="mt-1 text-sm text-muted">{fmt(d.invite.expires, { date: formatDate(p.expires_at, DEFAULT_TIMEZONE, locale, { year: "numeric" }) })}</p>
           <div className="mt-10">
             {signedIn ? (
-              p.email_matches ? <AcceptExisting token={token} onDone={() => { router.replace("/"); router.refresh(); }} /> : (
+              p.email_matches ? <AcceptExisting token={token} onDone={enterSpace} /> : (
                 <div className="space-y-4">
                   <p className="text-muted">{fmt(d.invite.wrongAccount, { email: signedInEmail! })}</p>
                   <SignOutButton next={`/invite/${token}`} label={d.auth.signOut} />
@@ -85,7 +86,7 @@ export function InviteView({ token, signedInEmail }: { token: string; signedInEm
                 <ButtonLink href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}>{d.invite.signInToAccept}</ButtonLink>
               </div>
             ) : (
-              <CreateAccount token={token} email={p.email!} onDone={() => { router.replace("/"); router.refresh(); }} localeHint={locale} />
+              <CreateAccount token={token} email={p.email!} onDone={enterSpace} localeHint={locale} />
             )}
           </div>
         </>

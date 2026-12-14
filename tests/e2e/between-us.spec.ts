@@ -40,17 +40,25 @@ test("unauthenticated visitors are sent to sign in", async () => {
   await axe(friend, "login");
 });
 
-test("founder signs in, creates the space and an invitation link", async () => {
+test("founder signs in, creates the space and an invitation link", async ({ baseURL }) => {
   await signIn(founder, FOUNDER.email);
-  await expect(founder).toHaveURL(/\/welcome/);
-  await founder.getByRole("button", { name: "Create our space" }).click();
-  await expect(founder).toHaveURL(/\/settings/);
+  if (process.env.E2E_SPACE_EXISTS === "yes") {
+    // Production re-runs that must not touch the founder setting use a prepared test space.
+    await expect(founder).toHaveURL(/\/$/);
+    await founder.goto("/settings");
+  } else {
+    await expect(founder).toHaveURL(/\/welcome/);
+    await founder.getByRole("button", { name: "Create our space" }).click();
+    await expect(founder).toHaveURL(/\/settings/);
+  }
   await founder.getByLabel("Friend's email").fill(FRIEND.email);
   await founder.getByRole("button", { name: "Create invitation link" }).click();
   const link = founder.getByTestId("invite-link");
   await expect(link).toContainText("/invite/");
   inviteLink = (await link.textContent())!.trim();
   expect(inviteLink).toMatch(/\/invite\/[0-9a-f]{64}$/);
+  // The link points at this site (in production: the configured public URL, never localhost).
+  expect(new URL(inviteLink).origin).toBe(new URL(baseURL!).origin);
 });
 
 test("an outsider cannot use the invitation or create a space", async ({ browser }) => {
@@ -94,6 +102,10 @@ test("friend opens the link, creates their account and lands on Home", async () 
   await friend.getByLabel("What should they call you?").fill(FRIEND.name);
   await friend.getByLabel("Choose a password").fill(PASSWORD);
   await friend.getByRole("button", { name: "Join" }).click();
+  await expect(friend).toHaveURL(/\/$/);
+  await expect(friend.getByRole("heading", { level: 1 })).toContainText(FRIEND.name);
+  // The session survives a refresh: still in the space, not sent to sign in.
+  await friend.reload();
   await expect(friend).toHaveURL(/\/$/);
   await expect(friend.getByRole("heading", { level: 1 })).toContainText(FRIEND.name);
   await axe(friend, "home");

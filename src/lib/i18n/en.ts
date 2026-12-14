@@ -73,6 +73,13 @@ export const en = {
     newPassword: "New password",
     passwordUpdated: "Password updated",
     passwordRules: "At least 8 characters.",
+    confirmPassword: "Confirm password",
+    passwordsDontMatch: "The passwords don't match.",
+    setPasswordTitle: "Choose your password",
+    setPasswordBody: "You're signed in. Choose a password so you can sign in again on any device.",
+    savePasswordContinue: "Save and continue",
+    completingSignIn: "Signing you in…",
+    linkInvalid: "This link is invalid or has expired. Ask for a new invitation, or sign in with your password.",
   },
   welcome: {
     title: "Your space is almost ready",

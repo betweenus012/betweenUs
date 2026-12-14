@@ -10,7 +10,7 @@ if (!process.env.E2E_PASSWORD) throw new Error("E2E_PASSWORD (random, for the te
 
 export default defineConfig({
   testDir: "tests/e2e",
-  testMatch: ["between-us.spec.ts", "push.spec.ts"],
+  testMatch: ["auth-link.spec.ts", "between-us.spec.ts", "push.spec.ts"],
   timeout: 120_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,

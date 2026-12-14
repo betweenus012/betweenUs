@@ -13,10 +13,11 @@ import { setLocaleCookie } from "@/components/app/locale-sync";
 import { isLocale } from "@/lib/i18n";
 import { IconLock } from "@/components/icons";
 
-export function LoginForm({ next, initialError }: { next: string; initialError?: boolean }) {
+export function LoginForm({ next, initialError }: { next: string; initialError?: "invalid" | "link" }) {
   const { d } = useI18n();
   const router = useRouter();
-  const [error, setError] = useState<string | null>(initialError ? d.auth.invalidCredentials : null);
+  const [error, setError] = useState<string | null>(
+    initialError === "invalid" ? d.auth.invalidCredentials : initialError === "link" ? d.auth.linkInvalid : null);
   const schema = z.object({
     email: z.string().trim().email(d.common.invalid),
     password: z.string().min(1, d.common.required),

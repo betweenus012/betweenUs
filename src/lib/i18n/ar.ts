@@ -74,6 +74,13 @@ export const ar: Dictionary = {
     newPassword: "كلمة المرور الجديدة",
     passwordUpdated: "تم تحديث كلمة المرور",
     passwordRules: "ثمانية أحرف على الأقل.",
+    confirmPassword: "تأكيد كلمة المرور",
+    passwordsDontMatch: "كلمتا المرور غير متطابقتين.",
+    setPasswordTitle: "اختر كلمة المرور",
+    setPasswordBody: "سجّلت الدخول. اختر كلمة مرور لتتمكن من الدخول مجددًا من أي جهاز.",
+    savePasswordContinue: "حفظ ومتابعة",
+    completingSignIn: "جارٍ تسجيل دخولك…",
+    linkInvalid: "هذا الرابط غير صالح أو انتهت صلاحيته. اطلب دعوة جديدة، أو سجّل الدخول بكلمة المرور.",
   },
   welcome: {
     title: "مساحتكما شبه جاهزة",

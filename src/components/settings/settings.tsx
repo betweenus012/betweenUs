@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { siteUrl } from "@/lib/site-url";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useApp, type Profile } from "@/components/app/context";
 import { useI18n } from "@/lib/i18n/provider";
@@ -143,7 +144,7 @@ function InviteSection() {
     mutationFn: async () => {
       const { data, error } = await supabaseBrowser().rpc("create_space_invite", { p_email: email.trim() });
       if (error) throw error;
-      return { url: `${window.location.origin}/invite/${data[0].token}`, email: email.trim().toLowerCase() };
+      return { url: `${siteUrl()}/invite/${data[0].token}`, email: email.trim().toLowerCase() };
     },
     onSuccess: (r) => { setLink(r); setEmail(""); void qc.invalidateQueries({ queryKey: ["members"] }); },
     onError: (e) => toast(/cannot_invite_self/.test((e as Error).message) ? d.common.invalid : errorMessage(e, d), "error"),
