@@ -10,7 +10,7 @@ case "$DB_URL" in *@127.0.0.1:*|*@localhost:*) ;; *) echo "refusing non-local DB
 A=aaaaaaaa-0000-0000-0000-00000000000a
 X=aaaaaaaa-0000-0000-0000-00000000000b
 Y=aaaaaaaa-0000-0000-0000-00000000000c
-cleanup() { psql "$DB_URL" -qAt -c "delete from public.friendship_spaces; delete from auth.users where id in ('$A','$X','$Y');" >/dev/null; }
+cleanup() { psql "$DB_URL" -qAt -c "delete from public.friendship_spaces; delete from private.app_config where key = 'founder_email'; delete from auth.users where id in ('$A','$X','$Y');" >/dev/null; }
 trap cleanup EXIT
 cleanup
 
@@ -19,6 +19,7 @@ insert into auth.users (id, email, aud, role, email_confirmed_at) values
   ('$A','race-a@example.com','authenticated','authenticated',now()),
   ('$X','race-x@example.com','authenticated','authenticated',now()),
   ('$Y','race-y@example.com','authenticated','authenticated',now());
+insert into private.app_config (key, value) values ('founder_email','race-a@example.com') on conflict (key) do update set value = excluded.value;
 select set_config('request.jwt.claims', '{"sub":"$A"}', false);
 select public.create_space('Race');
 SQL

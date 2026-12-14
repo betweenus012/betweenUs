@@ -1,5 +1,5 @@
 -- =============================================================================
--- BETWEEN US — rollback for migrations 20261214120000 … 20261214120700
+-- BETWEEN US — rollback for migrations 20261214120000 … 20261214120800
 --
 -- Returns the database to its pre-migration state. Intended ONLY for use
 -- before real data exists (immediately after a failed or unwanted deploy):
@@ -11,6 +11,16 @@
 -- =============================================================================
 
 begin;
+
+-- 0009 application support (app_config is removed with the private schema)
+drop function if exists public.get_app_status();
+drop function if exists public.activity_since(timestamptz);
+drop function if exists public.push_verify_secret(text);
+drop function if exists public.push_vapid_keys(jsonb);
+drop function if exists public.push_claim(uuid);
+drop function if exists public.push_record_result(uuid, boolean, boolean);
+drop function if exists public.get_push_public_key();
+delete from vault.secrets where name in ('between_us_push_secret', 'between_us_functions_url');
 
 -- 0008 schedules, push dispatch, realtime
 do $$
@@ -103,7 +113,7 @@ begin
     delete from supabase_migrations.schema_migrations
      where name in ('foundation', 'availability', 'messages', 'life_updates',
                     'reminders_plans_events', 'daily_experience', 'storage',
-                    'realtime_cron_push');
+                    'realtime_cron_push', 'app_support');
   end if;
 end $$;
 

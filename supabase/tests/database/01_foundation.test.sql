@@ -7,6 +7,7 @@ insert into auth.users (id, email, aud, role, raw_user_meta_data, email_confirme
   ('11111111-1111-1111-1111-111111111111', 'alice@example.com', 'authenticated', 'authenticated', '{"display_name":"Alice"}', now()),
   ('22222222-2222-2222-2222-222222222222', 'bea@example.com',   'authenticated', 'authenticated', '{"display_name":"Bea"}', now()),
   ('33333333-3333-3333-3333-333333333333', 'cara@example.com',  'authenticated', 'authenticated', '{}', now());
+insert into private.app_config (key, value) values ('founder_email', 'alice@example.com');
 
 -- Auth trigger side effects ----------------------------------------------------
 select is((select display_name from public.profiles where id = '11111111-1111-1111-1111-111111111111'),

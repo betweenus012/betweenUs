@@ -311,14 +311,14 @@ isOneToOne: true
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_id": string | null,"created_at": string,"data": NonNullable<Json>,"entity_id": string | null,"id": string,"read_at": string | null,"recipient_id": string,"space_id": string,"type": Database["public"]['Enums']["notification_type"],"url": string | null
+                    "actor_id": string | null,"created_at": string,"data": NonNullable<Json>,"entity_id": string | null,"id": string,"push_claimed_at": string | null,"read_at": string | null,"recipient_id": string,"space_id": string,"type": Database["public"]['Enums']["notification_type"],"url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"entity_id"?: string | null,"id"?: string,"read_at"?: string | null,"recipient_id": string,"space_id": string,"type": Database["public"]['Enums']["notification_type"],"url"?: string | null
+                    "actor_id"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"entity_id"?: string | null,"id"?: string,"push_claimed_at"?: string | null,"read_at"?: string | null,"recipient_id": string,"space_id": string,"type": Database["public"]['Enums']["notification_type"],"url"?: string | null
                   }
                   Update: {
-                    "actor_id"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"entity_id"?: string | null,"id"?: string,"read_at"?: string | null,"recipient_id"?: string,"space_id"?: string,"type"?: Database["public"]['Enums']["notification_type"],"url"?: string | null
+                    "actor_id"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"entity_id"?: string | null,"id"?: string,"push_claimed_at"?: string | null,"read_at"?: string | null,"recipient_id"?: string,"space_id"?: string,"type"?: Database["public"]['Enums']["notification_type"],"url"?: string | null
                   }
                   Relationships: [
                     {
@@ -710,6 +710,9 @@ isOneToOne: false
             "accept_space_invite":
 { Args: { "p_token": string }; Returns: string
                            },
+"activity_since":
+{ Args: { "p_since": string }; Returns: Json
+                           },
 "create_plan_invitation":
 { Args: { "p_details"?: string,"p_ends_at": string,"p_kind": Database["public"]['Enums']["event_kind"],"p_location"?: string,"p_plan_id"?: string,"p_starts_at": string,"p_timezone"?: string,"p_title": string }; Returns: string
                            },
@@ -724,10 +727,16 @@ isOneToOne: false
 "delete_message":
 { Args: { "p_message_id": string }; Returns: string
                            },
+"get_app_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "get_invite_preview":
 { Args: { "p_token": string }; Returns: {
               "email_matches": boolean,"expires_at": string,"inviter_name": string,"space_name": string,"status": Database["public"]['Enums']["invite_status"]
             }[]
+                           },
+"get_push_public_key":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "mark_all_notifications_read":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -737,6 +746,18 @@ isOneToOne: false
                            },
 "mark_visit":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"push_claim":
+{ Args: { "p_notification_id": string }; Returns: Json
+                           },
+"push_record_result":
+{ Args: { "p_gone": boolean,"p_ok": boolean,"p_subscription_id": string }; Returns: undefined
+                           },
+"push_vapid_keys":
+{ Args: { "p_candidate"?: Json }; Returns: Json
+                           },
+"push_verify_secret":
+{ Args: { "p_secret": string }; Returns: boolean
                            },
 "register_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent"?: string }; Returns: string

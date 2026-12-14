@@ -5,12 +5,16 @@ with checks(check_name, expected, actual) as (
   ('public tables with RLS',        '24', (select count(*)::text from pg_class c join pg_namespace n on n.oid = c.relnamespace
                                              where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity)),
   ('private.space_invite_tokens RLS','true', (select relrowsecurity::text from pg_class where oid = 'private.space_invite_tokens'::regclass)),
+  ('private.app_config RLS',        'true', (select relrowsecurity::text from pg_class where oid = 'private.app_config'::regclass)),
+  ('push RPCs hidden from users',   '0',  (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                                             where n.nspname = 'public' and p.proname like 'push\_%'
+                                               and has_function_privilege('authenticated', p.oid, 'execute'))),
   ('public RLS policies',           '57', (select count(*)::text from pg_policies where schemaname = 'public')),
   ('storage policies (between-us)', '3',  (select count(*)::text from pg_policies where schemaname = 'storage' and policyname like 'between-us media:%')),
-  ('API functions (public)',        '13', (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public')),
+  ('API functions (public)',        '20', (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public')),
   ('enum types (public)',           '14', (select count(*)::text from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname = 'public' and t.typtype = 'e')),
-  ('private functions',             '32', (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private')),
-  ('indexes public+private',        '55', (select count(*)::text from pg_indexes where schemaname in ('public', 'private'))),
+  ('private functions',             '33', (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private')),
+  ('indexes public+private',        '56', (select count(*)::text from pg_indexes where schemaname in ('public', 'private'))),
   ('triggers on public tables',     '34', (select count(*)::text from pg_trigger t join pg_class c on c.oid = t.tgrelid
                                              join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and not t.tgisinternal)),
   ('auth.users trigger',            'on_auth_user_created', (select string_agg(tgname, ',') from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal)),
@@ -28,7 +32,8 @@ with checks(check_name, expected, actual) as (
                                                and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%'))),
   ('extensions',                    'pg_cron,pg_net,pg_stat_statements,pgcrypto,plpgsql,supabase_vault,uuid-ossp',
                                     (select string_agg(extname, ',' order by extname) from pg_extension)),
-  ('vault secrets (none yet)',      '0',  (select count(*)::text from vault.secrets)),
+  ('vault: push dispatch secret',   'true', (select (count(*) = 1)::text from vault.secrets where name = 'between_us_push_secret')),
+  ('vault: other secrets',          '0',  (select count(*)::text from vault.secrets where name not in ('between_us_push_secret', 'between_us_functions_url'))),
   ('auth users (none yet)',         '0',  (select count(*)::text from auth.users)),
   ('storage objects (none yet)',    '0',  (select count(*)::text from storage.objects)),
   ('spaces (none yet)',             '0',  (select count(*)::text from public.friendship_spaces))
