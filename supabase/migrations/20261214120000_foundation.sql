@@ -307,6 +307,7 @@ create table private.space_invite_tokens (
   invite_id  uuid primary key references public.space_invites (id) on delete cascade,
   token_hash text not null unique
 );
+alter table private.space_invite_tokens enable row level security; -- defence in depth: no policies, no grants
 revoke all on private.space_invite_tokens from public, anon, authenticated;
 
 create unique index space_invites_one_pending_per_space
@@ -375,6 +376,9 @@ begin
   end if;
   if exists (select 1 from public.friendship_members where user_id = v_uid) then
     raise exception 'already_member' using errcode = 'P0001';
+  end if;
+  if not exists (select 1 from auth.users u where u.id = v_uid and u.email_confirmed_at is not null) then
+    raise exception 'email_not_confirmed' using errcode = '42501';
   end if;
   if exists (select 1 from public.friendship_spaces) then
     raise exception 'space_exists' using errcode = 'P0001';
@@ -531,7 +535,11 @@ begin
     raise exception 'invite_expired' using errcode = 'P0001';
   end if;
 
-  select lower(u.email) into v_email from auth.users u where u.id = v_uid;
+  -- The address must be verified (clicked invite link / entered a code), so a
+  -- leaked token alone is useless.
+  select lower(u.email) into v_email
+    from auth.users u
+   where u.id = v_uid and u.email_confirmed_at is not null;
   if v_email is distinct from v_invite.email then
     raise exception 'invite_email_mismatch' using errcode = '42501';
   end if;

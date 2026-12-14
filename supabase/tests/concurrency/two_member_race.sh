@@ -15,10 +15,10 @@ trap cleanup EXIT
 cleanup
 
 psql "$DB_URL" -qAt -v ON_ERROR_STOP=1 <<SQL >/dev/null
-insert into auth.users (id, email, aud, role) values
-  ('$A','race-a@example.com','authenticated','authenticated'),
-  ('$X','race-x@example.com','authenticated','authenticated'),
-  ('$Y','race-y@example.com','authenticated','authenticated');
+insert into auth.users (id, email, aud, role, email_confirmed_at) values
+  ('$A','race-a@example.com','authenticated','authenticated',now()),
+  ('$X','race-x@example.com','authenticated','authenticated',now()),
+  ('$Y','race-y@example.com','authenticated','authenticated',now());
 select set_config('request.jwt.claims', '{"sub":"$A"}', false);
 select public.create_space('Race');
 SQL

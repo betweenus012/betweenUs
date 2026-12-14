@@ -13,7 +13,8 @@
     "db:test": "supabase test db",
     "db:race": "bash supabase/tests/concurrency/two_member_race.sh",
     "db:lint": "supabase db lint --level warning",
-    "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts"
+    "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
+    "db:inventory": "psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -Atf supabase/rollback/inventory.sql"
   },
   "devDependencies": {
     "supabase": "^3.6.0"

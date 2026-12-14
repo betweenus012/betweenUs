@@ -1,12 +1,12 @@
 -- Foundation: profiles, single space, invites, two-member limit, isolation.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(29);
 
-insert into auth.users (id, email, aud, role, raw_user_meta_data) values
-  ('11111111-1111-1111-1111-111111111111', 'alice@example.com', 'authenticated', 'authenticated', '{"display_name":"Alice"}'),
-  ('22222222-2222-2222-2222-222222222222', 'bea@example.com',   'authenticated', 'authenticated', '{"display_name":"Bea"}'),
-  ('33333333-3333-3333-3333-333333333333', 'cara@example.com',  'authenticated', 'authenticated', '{}');
+insert into auth.users (id, email, aud, role, raw_user_meta_data, email_confirmed_at) values
+  ('11111111-1111-1111-1111-111111111111', 'alice@example.com', 'authenticated', 'authenticated', '{"display_name":"Alice"}', now()),
+  ('22222222-2222-2222-2222-222222222222', 'bea@example.com',   'authenticated', 'authenticated', '{"display_name":"Bea"}', now()),
+  ('33333333-3333-3333-3333-333333333333', 'cara@example.com',  'authenticated', 'authenticated', '{}', now());
 
 -- Auth trigger side effects ----------------------------------------------------
 select is((select display_name from public.profiles where id = '11111111-1111-1111-1111-111111111111'),
@@ -43,6 +43,18 @@ select throws_ok(format('select public.accept_space_invite(%L)', current_setting
                  '42501', 'invite_email_mismatch', 'invite is bound to the invited email');
 select throws_ok($$insert into public.friendship_members (space_id, user_id) values (current_setting('test.space')::uuid, auth.uid())$$,
                  '42501', null, 'cannot insert membership directly');
+
+-- An unverified address cannot found or join -----------------------------------
+reset role;
+update auth.users set email_confirmed_at = null where id = '22222222-2222-2222-2222-222222222222';
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+select throws_ok(format('select public.accept_space_invite(%L)', current_setting('test.token')),
+                 '42501', 'invite_email_mismatch', 'invitee must verify their email before joining');
+select throws_ok($$select public.create_space('Mine')$$, '42501', 'email_not_confirmed', 'unverified users cannot found a space');
+reset role;
+update auth.users set email_confirmed_at = now() where id = '22222222-2222-2222-2222-222222222222';
+set local role authenticated;
 
 -- Bea accepts ------------------------------------------------------------------
 set local request.jwt.claims to '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';

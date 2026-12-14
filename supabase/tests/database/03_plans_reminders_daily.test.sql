@@ -4,10 +4,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(33);
 
-insert into auth.users (id, email, aud, role) values
-  ('11111111-1111-1111-1111-111111111111', 'alice@example.com', 'authenticated', 'authenticated'),
-  ('22222222-2222-2222-2222-222222222222', 'bea@example.com',   'authenticated', 'authenticated'),
-  ('33333333-3333-3333-3333-333333333333', 'cara@example.com',  'authenticated', 'authenticated');
+insert into auth.users (id, email, aud, role, email_confirmed_at) values
+  ('11111111-1111-1111-1111-111111111111', 'alice@example.com', 'authenticated', 'authenticated', now()),
+  ('22222222-2222-2222-2222-222222222222', 'bea@example.com',   'authenticated', 'authenticated', now()),
+  ('33333333-3333-3333-3333-333333333333', 'cara@example.com',  'authenticated', 'authenticated', now());
 
 set local request.jwt.claims to '{"sub":"11111111-1111-1111-1111-111111111111"}';
 select set_config('test.space', public.create_space('Ours')::text, true);
