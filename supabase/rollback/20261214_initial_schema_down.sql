@@ -1,5 +1,5 @@
 -- =============================================================================
--- BETWEEN US — rollback for migrations 20261214120000 … 20261214120800
+-- BETWEEN US — rollback for migrations 20261214155712 … 20261214161239 (production versions)
 --
 -- Returns the database to its pre-migration state. Intended ONLY for use
 -- before real data exists (immediately after a failed or unwanted deploy):
