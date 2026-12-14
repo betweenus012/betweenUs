@@ -28,6 +28,11 @@ with checks(check_name, expected, actual) as (
   ('cron jobs',                     'between-us-due-reminders@*/5 * * * *,between-us-weekly-catchup@0 17 * * 4',
                                     (select string_agg(jobname || '@' || schedule, ',' order by jobname) from cron.job)),
   ('cron jobs active',              '2',  (select count(*)::text from cron.job where active)),
+  ('service_role DML on public tables','24', (select count(*)::text from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r'
+                                             and has_table_privilege('service_role', c.oid, 'select')
+                                             and has_table_privilege('service_role', c.oid, 'insert')
+                                             and has_table_privilege('service_role', c.oid, 'update')
+                                             and has_table_privilege('service_role', c.oid, 'delete'))),
   ('anon table privileges (public)','0',  (select count(*)::text from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public')),
   ('anon executable functions',     '0',  (select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                                              where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute'))),

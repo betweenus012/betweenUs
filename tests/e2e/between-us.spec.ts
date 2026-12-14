@@ -157,6 +157,24 @@ test("a call invitation can be sent and accepted", async () => {
   await expect(founder.getByText("Coffee call")).toBeVisible();
 });
 
+test("availability overlap is shown to both", async () => {
+  for (const page of [founder, friend]) {
+    await page.goto("/time?tab=mine");
+    await page.getByRole("button", { name: "Add availability" }).first().click();
+    for (const day of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
+      await page.getByRole("button", { name: day, exact: true }).click();
+    }
+    await page.locator("#av-start").fill("08:00");
+    await page.locator("#av-end").fill("23:00");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("08:00–23:00").first()).toBeVisible();
+  }
+  await founder.goto("/time");
+  await expect(founder.getByText(/h free together/).first()).toBeVisible();
+  await friend.goto("/time");
+  await expect(friend.getByText(/h free together/).first()).toBeVisible();
+});
+
 test("reminders and life updates are shared", async () => {
   await founder.goto("/reminders?new=1");
   await founder.getByLabel("What").fill("Sara's dentist appointment");

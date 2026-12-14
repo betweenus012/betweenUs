@@ -1,5 +1,5 @@
 "use client";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -40,16 +40,18 @@ interface Pending { client_id: string; kind: Msg["kind"]; body: string | null; r
 
 const SELECT = "id, conversation_id, sender_id, kind, body, attachment_path, attachment_duration_ms, reply_to_id, client_id, created_at, deleted_at, reactions:message_reactions(emoji, user_id), reply:reply_to_id(id, body, kind, sender_id, deleted_at)";
 
+const conversationQuery = queryOptions({
+  queryKey: ["messages", "conversation"],
+  staleTime: Infinity,
+  queryFn: async () => {
+    const { data, error } = await supabaseBrowser().from("conversations").select("id").single();
+    if (error) throw error;
+    return data.id;
+  },
+});
+
 export function useConversation() {
-  return useQuery({
-    queryKey: ["messages", "conversation"],
-    staleTime: Infinity,
-    queryFn: async () => {
-      const { data, error } = await supabaseBrowser().from("conversations").select("id").single();
-      if (error) throw error;
-      return data.id;
-    },
-  });
+  return useQuery(conversationQuery);
 }
 
 export function useSavedMessageIds() {
@@ -118,7 +120,6 @@ export function Chat() {
   }, [messages.length, pending.length]);
 
   async function send(kind: Msg["kind"], body: string | null, file?: Blob, durationMs?: number) {
-    if (!conv.data) return;
     const client_id = crypto.randomUUID();
     const reply_to_id = replyTo?.id ?? null;
     setReplyTo(null);
@@ -127,13 +128,15 @@ export function Chat() {
       setPending((p) => [...p.filter((x) => x.client_id !== client_id),
         { client_id, kind, body, reply_to_id, status: "sending", retry: attempt, created_at: new Date().toISOString() }]);
       try {
+        // A message typed before the conversation has loaded waits for it instead of being dropped.
+        const conversation_id = conv.data ?? await qc.ensureQueryData(conversationQuery);
         let attachment_path: string | null = null;
         if (file) {
           attachment_path = await uploadMedia(kind === "image" ? "images" : "voice", app.spaceId, app.userId, "messages",
             kind === "image" ? await prepareImage(file as File) : file);
         }
         const { error } = await supabaseBrowser().from("messages").insert(derived("messages", {
-          conversation_id: conv.data!, sender_id: app.userId, kind, body, attachment_path,
+          conversation_id, sender_id: app.userId, kind, body, attachment_path,
           attachment_duration_ms: durationMs ?? null, reply_to_id, client_id,
         }));
         if (error && error.code !== "23505") throw error; // 23505: already stored (retry after a lost response)
