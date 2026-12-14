@@ -23,3 +23,8 @@ supabase/.branches/
 .DS_Store
 *.log
 .vercel
+
+# local-only test helpers
+supabase/functions/deno.lock
+supabase/functions/.local-ca.pem
+supabase/functions/.env.local

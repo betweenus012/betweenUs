@@ -1,7 +1,7 @@
 -- Founder gate, onboarding status, activity summary and push helpers.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(33);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, email_confirmed_at) values
   ('11111111-1111-1111-1111-111111111111', 'alice@example.com', 'authenticated', 'authenticated', '{"display_name":"Alice"}', now()),
@@ -70,8 +70,17 @@ select throws_ok($$select public.push_verify_secret('x')$$, '42501', null, 'auth
 select throws_ok($$select public.push_vapid_keys(null)$$, '42501', null, 'authenticated cannot read VAPID keys');
 select throws_ok($$select public.push_claim(gen_random_uuid())$$, '42501', null, 'authenticated cannot claim pushes');
 
+select throws_ok($$select public.invite_redeem_preview('x')$$, '42501', null, 'authenticated cannot use invite redeem preview');
+select throws_ok($$select public.invite_accept_for_user('x', auth.uid())$$, '42501', null, 'authenticated cannot accept for another user');
+reset role;
+set local role anon;
+select throws_ok($$select public.invite_redeem_preview('x')$$, '42501', null, 'anon cannot use invite redeem preview');
 reset role;
 set local role service_role;
+select is(public.invite_redeem_preview('nope'), null, 'unknown token: no preview');
+select is(public.invite_redeem_preview(current_setting('test.token')) ->> 'status', 'accepted', 'used invite shows accepted');
+select throws_ok(format('select public.invite_accept_for_user(%L, %L)', current_setting('test.token'), '33333333-3333-3333-3333-333333333333'),
+                 'P0001', 'invite_not_pending', 'used invite cannot be redeemed again');
 select is(public.push_verify_secret('wrong'), false, 'wrong push secret rejected');
 select is(public.push_vapid_keys('{"applicationServerKey":"pub","publicKey":{},"privateKey":{}}'::jsonb) ->> 'applicationServerKey',
           'pub', 'VAPID keys stored once');

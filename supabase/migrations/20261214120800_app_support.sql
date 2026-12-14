@@ -290,3 +290,117 @@ grant execute on function public.push_record_result(uuid, boolean, boolean) to s
 
 revoke all on function public.get_push_public_key() from public, anon;
 grant execute on function public.get_push_public_key() to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- Friend onboarding without public sign-up
+--
+-- The founder shares /invite/<token> privately. The invited friend opens it and
+-- chooses a password; the accept-invite Edge Function (service role) then
+-- creates an account for the invited address only and joins it to the space.
+-- Possession of the single-use, 7-day, 256-bit token is the proof of identity
+-- for this one address. Accounts created any other way still need a confirmed
+-- matching email (accept_space_invite).
+-- -----------------------------------------------------------------------------
+
+create or replace function private.accept_invite_for(p_uid uuid, p_token text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_invite public.space_invites%rowtype;
+  v_email text;
+begin
+  if p_uid is null then
+    raise exception 'not_authenticated' using errcode = '42501';
+  end if;
+
+  select i.* into v_invite
+    from public.space_invites i
+    join private.space_invite_tokens t on t.invite_id = i.id
+   where t.token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex')
+   for update of i;
+
+  if not found then
+    raise exception 'invite_not_found' using errcode = 'P0002';
+  end if;
+  if v_invite.status <> 'pending' then
+    raise exception 'invite_not_pending' using errcode = 'P0001';
+  end if;
+  if v_invite.expires_at <= now() then
+    update public.space_invites set status = 'expired' where id = v_invite.id;
+    raise exception 'invite_expired' using errcode = 'P0001';
+  end if;
+
+  select lower(u.email) into v_email
+    from auth.users u
+   where u.id = p_uid and u.email_confirmed_at is not null;
+  if v_email is distinct from v_invite.email then
+    raise exception 'invite_email_mismatch' using errcode = '42501';
+  end if;
+
+  if exists (select 1 from public.friendship_members where user_id = p_uid) then
+    raise exception 'already_member' using errcode = 'P0001';
+  end if;
+
+  insert into public.friendship_members (space_id, user_id, role)
+  values (v_invite.space_id, p_uid, 'member');
+
+  update public.space_invites
+     set status = 'accepted', accepted_by = p_uid, accepted_at = now()
+   where id = v_invite.id;
+
+  return v_invite.space_id;
+end;
+$$;
+revoke all on function private.accept_invite_for(uuid, text) from public;
+
+create or replace function public.accept_space_invite(p_token text)
+returns uuid
+language sql
+security definer
+set search_path = ''
+as $$
+  select private.accept_invite_for((select auth.uid()), p_token);
+$$;
+
+-- Service role: what the invite page shows before the friend has an account.
+create or replace function public.invite_redeem_preview(p_token text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'space_name',     s.name,
+    'inviter_name',   p.display_name,
+    'email',          i.email,
+    'status',         case when i.status = 'pending' and i.expires_at <= now()
+                           then 'expired' else i.status::text end,
+    'expires_at',     i.expires_at,
+    'account_exists', exists (select 1 from auth.users u where lower(u.email) = i.email),
+    'space_full',     s.member_count >= 2
+  )
+  from public.space_invites i
+  join private.space_invite_tokens t on t.invite_id = i.id
+  join public.friendship_spaces s on s.id = i.space_id
+  left join public.profiles p on p.id = i.invited_by
+  where t.token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
+$$;
+
+-- Service role: join a freshly created account to the space.
+create or replace function public.invite_accept_for_user(p_token text, p_user_id uuid)
+returns uuid
+language sql
+security definer
+set search_path = ''
+as $$
+  select private.accept_invite_for(p_user_id, p_token);
+$$;
+
+revoke all on function public.invite_redeem_preview(text) from public, anon, authenticated;
+revoke all on function public.invite_accept_for_user(text, uuid) from public, anon, authenticated;
+grant execute on function public.invite_redeem_preview(text) to service_role;
+grant execute on function public.invite_accept_for_user(text, uuid) to service_role;

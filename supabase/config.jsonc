@@ -465,6 +465,14 @@
     // },
   },
 
+  // Edge Functions authenticate callers themselves (user session via
+  // auth.getUser, or the in-database push secret), so gateway JWT checks are off.
+  "functions": {
+    "accept-invite": { "verify_jwt": false },
+    "send-push": { "verify_jwt": false },
+    "push-keys": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": false,
     "port": 54327,

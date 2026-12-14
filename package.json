@@ -14,7 +14,11 @@
     "db:race": "bash supabase/tests/concurrency/two_member_race.sh",
     "db:lint": "supabase db lint --level warning",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
-    "db:inventory": "psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -Atf supabase/rollback/inventory.sql"
+    "db:inventory": "psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -Atf supabase/rollback/inventory.sql",
+    "fn:check": "deno check --config supabase/functions/deno.json supabase/functions/*/index.ts && deno lint --config supabase/functions/deno.json supabase/functions",
+    "fn:unit": "deno test --allow-env --config supabase/functions/deno.json supabase/functions",
+    "fn:serve-local": "deno run --allow-net --allow-env --allow-read --config supabase/functions/deno.json supabase/tests/functions/serve-local.ts",
+    "fn:e2e": "deno test --allow-net --allow-env --allow-run=psql --config supabase/functions/deno.json supabase/tests/functions/functions.test.ts"
   },
   "devDependencies": {
     "supabase": "^3.6.0"
