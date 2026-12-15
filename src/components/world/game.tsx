@@ -1,4 +1,5 @@
 "use client";
+import { daysLabel } from "@/lib/world/days";
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n/provider";
 import { useApp } from "@/components/app/context";
@@ -12,7 +13,7 @@ import { useCelebrate, StarBurst } from "./celebrate";
 import { useGameState, type GameState } from "./data";
 
 function StreakHero({ g }: { g: GameState }) {
-  const { d, fmt } = useI18n();
+  const { d, fmt, locale } = useI18n();
   const app = useApp();
   const s = g.streak;
   const next = s.milestones.find((m) => m > s.current);
@@ -37,7 +38,7 @@ function StreakHero({ g }: { g: GameState }) {
       <Moon size={40} className="drift absolute end-5 top-5" />
       <p className="eyebrow mb-2">{d.game.streak}</p>
       <p className="display text-[4.5rem] leading-none text-cream" data-testid="streak-count">{s.current}</p>
-      <p className="mt-1 text-sm text-muted">{fmt(d.game.best, { n: s.longest })}{next ? ` · ${fmt(d.game.nextMilestone, { n: next })}` : ""}</p>
+      <p className="mt-1 text-sm text-muted">{fmt(d.game.best, { n: s.longest })}{next ? ` · ${fmt(d.game.nextMilestone, { n: daysLabel(next, locale) })}` : ""}</p>
       <p className="mt-4 max-w-md text-sand">{s.state === "active" ? d.game.stateActive : s.state === "waiting" ? d.game.stateWaiting : d.game.stateNew}</p>
       <div className="mt-5 flex flex-wrap gap-3 text-sm">
         <span className={cx("inline-flex items-center gap-2 rounded-full border px-3 py-1", s.me_today ? "border-lavender/60 text-cream" : "border-line text-muted")}>

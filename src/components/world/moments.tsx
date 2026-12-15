@@ -135,7 +135,7 @@ export function MomentView({ m, compact }: { m: Moment; compact?: boolean }) {
             }}><IconTrash size={14} /></button>
         ) : null}
       </div>
-      {m.body ? <p className="whitespace-pre-wrap leading-relaxed text-cream">{m.body}</p> : null}
+      {m.body ? <p dir="auto" className="whitespace-pre-wrap leading-relaxed text-cream">{m.body}</p> : null}
       {m.link ? (
         <a href={m.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-sm text-lilac underline-offset-4 hover:underline">
           <IconLink size={14} /><span className="truncate">{m.link.replace(/^https:\/\//, "")}</span>

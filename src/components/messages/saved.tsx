@@ -38,7 +38,7 @@ export function SavedMessages() {
               </p>
               {m.kind === "image" && m.attachment_path ? <PrivateImage path={m.attachment_path} alt={d.messages.photo} className="max-h-72 rounded-[var(--radius-lg)]" /> : null}
               {m.kind === "voice" && m.attachment_path ? <VoicePlayer path={m.attachment_path} durationMs={m.attachment_duration_ms} peaks={m.waveform} /> : null}
-              {m.body ? <p className="serif whitespace-pre-wrap text-lg leading-relaxed">{m.body}</p> : null}
+              {m.body ? <p dir="auto" className="serif whitespace-pre-wrap text-lg leading-relaxed">{m.body}</p> : null}
             </li>
           ))}
         </ul>

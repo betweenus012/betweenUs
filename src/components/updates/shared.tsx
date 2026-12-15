@@ -134,7 +134,7 @@ export function UpdateCard({ u, saved, detail }: { u: UpdateRow; saved: boolean;
         <p className="display mb-3 text-[2rem]"><span aria-hidden className="me-2">{MOOD_EMOJI[u.mood]}</span><em>{d.updates.moods[u.mood]}</em></p>
       ) : null}
       {u.body ? (
-        <p className={cx("whitespace-pre-wrap break-words", highlight ? "display border-s-2 border-lavender ps-5 text-[1.85rem] leading-[1.2]" : "serif text-[1.2rem] leading-relaxed text-cream")}>
+        <p dir="auto" className={cx("whitespace-pre-wrap break-words", highlight ? "display border-s-2 border-lavender ps-5 text-[1.85rem] leading-[1.2]" : "serif text-[1.2rem] leading-relaxed text-cream")}>
           {detail || u.body.length < 600 ? u.body : <>{u.body.slice(0, 560)}… <Link className="link-quiet" href={`/updates/${u.id}`}>{d.updates.open}</Link></>}
         </p>
       ) : null}

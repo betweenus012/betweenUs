@@ -255,7 +255,6 @@ export const worldAr: Widen<typeof worldEn> = {
     title: "سلسلتنا",
     intro: "سلسلة مشتركة، ونقاط ودّية، وفائز أسبوعي. للمرح فقط، بلا ضغط.",
     streak: "أيام متتالية",
-    streakDays: "{n} يوم",
     best: "الأفضل: {n}",
     stateActive: "حضر كلاكما اليوم ✦",
     stateWaiting: "اليوم ما زال مفتوحًا — رسالة صوتية أو إجابة من كلٍّ منكما تكفي.",
@@ -288,7 +287,7 @@ export const worldAr: Widen<typeof worldEn> = {
     perDay: "حتى {n} مرات يوميًا",
     notStreak: "لا يؤثر على السلسلة",
     milestone: "المحطات",
-    nextMilestone: "التالية: {n} يوم",
+    nextMilestone: "التالية: {n}",
     actions: {
       voice_message: "رسالة صوتية",
       voice_update: "تحديث صوتي",

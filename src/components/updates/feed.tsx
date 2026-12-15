@@ -136,7 +136,7 @@ export function UpdateDetail({ id }: { id: string }) {
                 <MemberAvatar id={c.author_id} size={28} />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted"><span className="font-semibold text-lilac">{nameOf(c.author_id, d.common.you)}</span> · {formatRelative(c.created_at, now, locale)}</p>
-                  {c.body ? <p className="whitespace-pre-wrap break-words">{c.body}</p> : null}
+                  {c.body ? <p dir="auto" className="whitespace-pre-wrap break-words">{c.body}</p> : null}
                   {c.voice ? <VoicePlayer className="mt-1.5" path={c.voice.storage_path} durationMs={c.voice.duration_ms} peaks={c.voice.peaks} /> : null}
                 </div>
                 {c.author_id === app.userId ? (

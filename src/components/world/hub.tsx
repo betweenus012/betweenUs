@@ -1,4 +1,5 @@
 "use client";
+import { daysLabel } from "@/lib/world/days";
 import Link from "next/link";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -124,7 +125,7 @@ function Tile({ href, title, body, accent }: { href: string; title: string; body
 }
 
 export function WorldHub() {
-  const { d, fmt } = useI18n();
+  const { d, locale } = useI18n();
   const daily = useDaily();
   const game = useGameState();
   const today = daily.data?.today;
@@ -149,7 +150,7 @@ export function WorldHub() {
         <Link href="/world/game" className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-lavender/30 bg-[linear-gradient(120deg,color-mix(in_oklab,var(--color-lavender)_14%,transparent),color-mix(in_oklab,var(--color-sky)_10%,transparent))] p-4 hover:border-lavender/60" data-testid="streak-tile">
           <div>
             <p className="eyebrow mb-1">{d.world.tiles.game}</p>
-            <p className="display text-[2rem] leading-none text-cream">{fmt(d.game.streakDays, { n: streak })}</p>
+            <p className="display text-[2rem] leading-none text-cream">{daysLabel(streak, locale)}</p>
           </div>
           <div className="flex items-center gap-1.5 text-sm text-muted">
             <span className={cx("size-2.5 rounded-full", game.data?.streak.me_today ? "bg-lavender" : "bg-line")} aria-hidden />

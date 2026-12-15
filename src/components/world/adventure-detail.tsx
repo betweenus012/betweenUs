@@ -275,7 +275,7 @@ function Notes({ adventureId, notes, onChanged }: { adventureId: string; notes: 
                 {nameOf(n.author_id, d.common.you)} · {formatRelative(n.created_at, now, locale)}
                 {n.kind === "change_request" ? <> · <span className="text-warn">{d.plan.suggestChanges}</span></> : n.kind === "proposal" ? <> · {d.adventures.statuses.proposed}</> : null}
               </p>
-              {n.body ? <p className="whitespace-pre-wrap text-cream">{n.body}</p> : null}
+              {n.body ? <p dir="auto" className="whitespace-pre-wrap text-cream">{n.body}</p> : null}
               {n.voice ? <VoicePlayer className="mt-2" path={n.voice.storage_path} durationMs={n.voice.duration_ms} peaks={n.voice.peaks} /> : null}
             </li>
           ))}

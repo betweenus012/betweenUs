@@ -51,3 +51,18 @@ describe("waveform peaks", () => {
     expect(toPeaks([0.5], 4).every((v) => v >= 4 && v <= 100)).toBe(true);
   });
 });
+
+import { daysLabel } from "@/lib/world/days";
+describe("day counts", () => {
+  it("uses singular and plural in English", () => {
+    expect(daysLabel(1, "en")).toBe("1 day");
+    expect(daysLabel(0, "en")).toBe("0 days");
+    expect(daysLabel(7, "en")).toBe("7 days");
+  });
+  it("uses Arabic singular, dual and plural forms", () => {
+    expect(daysLabel(1, "ar")).toBe("يوم واحد");
+    expect(daysLabel(2, "ar")).toBe("يومان");
+    expect(daysLabel(3, "ar")).toBe("3 أيام");
+    expect(daysLabel(14, "ar")).toBe("14 يومًا");
+  });
+});

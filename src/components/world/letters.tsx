@@ -139,7 +139,7 @@ function LetterCard({ l, now }: { l: Letter; now: number }) {
       <h3 className="display mt-2 text-[1.45rem] leading-tight text-cream">{l.title}</h3>
       {show && readable ? (
         <div className="fade mt-3 space-y-3">
-          {l.body ? <p className="hand whitespace-pre-wrap text-[1.25rem] leading-snug text-cream">{l.body}</p> : null}
+          {l.body ? <p dir="auto" className="hand whitespace-pre-wrap text-[1.25rem] leading-snug text-cream">{l.body}</p> : null}
           {l.voice ? <VoicePlayer path={l.voice.storage_path} durationMs={l.voice.duration_ms} peaks={l.voice.peaks} /> : null}
         </div>
       ) : null}

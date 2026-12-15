@@ -252,7 +252,6 @@ export const worldEn = {
     title: "Our streak",
     intro: "A shared streak, friendly points and a weekly winner. Playful, never pushy.",
     streak: "Day streak",
-    streakDays: "{n} days",
     best: "Best: {n}",
     stateActive: "You both showed up today ✦",
     stateWaiting: "Today is still open — a voice note or an answer from each of you keeps it going.",
@@ -285,7 +284,7 @@ export const worldEn = {
     perDay: "up to {n}× a day",
     notStreak: "doesn't affect the streak",
     milestone: "Milestones",
-    nextMilestone: "Next: {n} days",
+    nextMilestone: "Next: {n}",
     actions: {
       voice_message: "Voice message",
       voice_update: "Voice life update",

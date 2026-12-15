@@ -243,7 +243,7 @@ function ReplyQuote({ reply }: { reply: NonNullable<Msg["reply"]> }) {
   return (
     <div data-testid="reply-quote" className="mb-2 rounded-md border-s-2 border-lavender/70 bg-ink/30 px-2.5 py-1.5 text-xs text-sand">
       <span className="font-semibold text-lilac">{nameOf(reply.sender_id)}</span>
-      <p className="line-clamp-2">{text}</p>
+      <p dir="auto" className="line-clamp-2">{text}</p>
     </div>
   );
 }
@@ -321,7 +321,7 @@ function Bubble({ m, grouped, saved, onReply, onOpenImage }: {
             <PrivateImage path={m.attachment_path} alt={d.messages.photo} className="max-h-72 w-auto max-w-full rounded-md" onOpen={onOpenImage} />
           ) : null}
           {m.kind === "voice" && m.attachment_path ? <VoicePlayer path={m.attachment_path} durationMs={m.attachment_duration_ms} peaks={m.waveform} tone={mine ? "mine" : "panel"} /> : null}
-          {m.body ? <p className={cx("whitespace-pre-wrap break-words", m.kind !== "text" && "mt-1.5")}>{m.body}</p> : null}
+          {m.body ? <p dir="auto" className={cx("whitespace-pre-wrap break-words", m.kind !== "text" && "mt-1.5")}>{m.body}</p> : null}
           <time dateTime={m.created_at} className={cx("tabular mt-1 block text-end text-[10px]", mine ? "text-lilac/80" : "text-muted")}>
             {formatTime(m.created_at, app.me.timezone, locale)}
           </time>
@@ -428,7 +428,7 @@ function Composer({ onSend, replyTo, onCancelReply, disabled }: {
           onSend={(v: RecordedVoice) => void onSend("voice", null, v.blob, v.durationMs, v.peaks)} />}
         {recording ? null : <>
         <label htmlFor="composer" className="sr-only">{d.messages.placeholder}</label>
-        <textarea id="composer" ref={area} rows={1} value={text} maxLength={4000} placeholder={d.messages.placeholder}
+        <textarea id="composer" dir="auto" ref={area} rows={1} value={text} maxLength={4000} placeholder={d.messages.placeholder}
           className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-1 py-2 text-[1rem] text-cream placeholder:text-muted/80 focus:outline-none"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
