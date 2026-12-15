@@ -1,7 +1,7 @@
 "use client";
 import { Constellation } from "@/components/celestial";
-// Core UI primitives — "a private evening": type and space carry the hierarchy,
-// surfaces only where something is held, lavender is the light between two people.
+// Core UI primitives — "a little world for two": type and space carry the hierarchy,
+// white cards hold things, and colour (violet → magenta → rose) marks what you can do.
 import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { IconRefresh, IconX } from "./icons";
@@ -13,14 +13,14 @@ export function cx(...c: (string | false | null | undefined)[]) {
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "quiet";
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-cream text-ink hover:bg-lilac active:bg-lavender shadow-[0_1px_0_rgba(255,255,255,.4)_inset]",
-  secondary: "border border-line text-cream hover:border-lavender/70 hover:bg-panel/50",
+  primary: "btn-primary",
+  secondary: "border border-line bg-panel/70 text-cream hover:border-lavender/60 hover:bg-panel",
   ghost: "text-lilac hover:bg-panel/70",
   danger: "border border-danger/40 text-danger hover:bg-danger/10",
   quiet: "text-muted hover:text-cream",
 };
 const SIZES = { sm: "h-9 px-4 text-sm", md: "h-11 px-5 text-[0.95rem]", lg: "h-13 px-7 text-base" } as const;
-const BASE = "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[background-color,border-color,color,transform] duration-200 active:scale-[.98] select-none";
+const BASE = "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[.98] select-none";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -69,12 +69,14 @@ export function Mark({ size = 28, className }: { size?: number; className?: stri
     <svg width={size} height={size * 0.7} viewBox="0 0 40 28" aria-hidden className={className}>
       <defs>
         <clipPath id={`${id}l`}><circle cx="14" cy="14" r="11" /></clipPath>
+        <linearGradient id={`${id}a`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff9cc6" /><stop offset="1" stopColor="#ff6f9f" /></linearGradient>
+        <linearGradient id={`${id}b`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#b89bff" /><stop offset="1" stopColor="#7048d0" /></linearGradient>
       </defs>
-      <circle cx="26" cy="14" r="11" fill="var(--color-lavender)" clipPath={`url(#${id}l)`} opacity=".9" />
-      <circle cx="14" cy="14" r="11" fill="none" stroke="var(--color-cream)" strokeWidth="1.3" />
-      <circle cx="26" cy="14" r="11" fill="none" stroke="var(--color-cream)" strokeWidth="1.3" />
+      <circle cx="14" cy="14" r="11" fill={`url(#${id}a)`} />
+      <circle cx="26" cy="14" r="11" fill={`url(#${id}b)`} opacity=".92" />
+      <circle cx="26" cy="14" r="11" fill="#9a2f9b" clipPath={`url(#${id}l)`} />
       {/* the star between us */}
-      <path d="M20 9.2 Q20.5 13.5 24.8 14 Q20.5 14.5 20 18.8 Q19.5 14.5 15.2 14 Q19.5 13.5 20 9.2Z" fill="var(--color-moon)" />
+      <path d="M20 8.6 Q20.55 13.45 25.4 14 Q20.55 14.55 20 19.4 Q19.45 14.55 14.6 14 Q19.45 13.45 20 8.6Z" fill="#ffd25e" stroke="#fff" strokeWidth=".6" />
     </svg>
   );
 }
@@ -200,7 +202,10 @@ export function PageHeader({ title, subtitle, action, back, eyebrow }: {
       {back}
       {eyebrow ? <p className="eyebrow mb-3">{eyebrow}</p> : null}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <h1 className="display min-w-0 text-[2.6rem] sm:text-[3.4rem]">{title}</h1>
+        <div className="min-w-0">
+          <h1 className="display text-[2.6rem] sm:text-[3.4rem]">{title}</h1>
+          <span aria-hidden className="mt-2 block h-1.5 w-16 rounded-full bg-[linear-gradient(90deg,var(--color-pink),var(--color-sun),var(--color-mint))]" />
+        </div>
         {action ? <div className="flex shrink-0 items-center gap-2 pb-1.5">{action}</div> : null}
       </div>
       {subtitle ? <p className="mt-3 max-w-prose text-[1.02rem] leading-relaxed text-sand">{subtitle}</p> : null}
@@ -272,7 +277,7 @@ export function Sheet({ open, onClose, title, children, footer }: {
       aria-labelledby={titleId}
       className="m-0 mt-auto w-full max-w-none bg-transparent p-0 text-cream sm:m-auto sm:max-w-lg">
       {open ? (
-        <div className="sheet-up flex max-h-[92dvh] flex-col rounded-t-[var(--radius-xl)] border border-b-0 border-line bg-panel shadow-[0_-20px_60px_rgba(0,0,0,.35)] sm:rounded-[var(--radius-xl)] sm:border-b">
+        <div className="sheet-up flex max-h-[92dvh] flex-col rounded-t-[var(--radius-xl)] border border-b-0 border-line bg-panel shadow-[0_-20px_60px_rgba(90,40,90,.18)] sm:rounded-[var(--radius-xl)] sm:border-b">
           <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="flex items-center justify-between gap-3 px-6 pb-2 pt-3 sm:pt-5">
             <h2 id={titleId} className="display text-[1.75rem]">{title}</h2>
@@ -286,14 +291,21 @@ export function Sheet({ open, onClose, title, children, footer }: {
   );
 }
 
+// Each person gets their own little sky, chosen from their name so it never changes.
+const AVATAR_SKIES = [
+  "linear-gradient(135deg, #ff8fbf, #e0457f)", "linear-gradient(135deg, #b89bff, #7048d0)",
+  "linear-gradient(135deg, #7fc8ff, #2f6fd6)", "linear-gradient(135deg, #ffc46b, #e0704a)", "linear-gradient(135deg, #6fe0b8, #1f8f6a)",
+];
+function hashName(n: string) { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+
 export function Avatar({ name, url, size = 36, className }: { name: string; url?: string | null; size?: number; className?: string }) {
   const initials = name.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase() || "·";
   return url ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt="" width={size} height={size} className={cx("shrink-0 rounded-full object-cover ring-2 ring-ink", className)} style={{ width: size, height: size }} />
+    <img src={url} alt="" width={size} height={size} className={cx("shrink-0 rounded-full object-cover ring-2 ring-white", className)} style={{ width: size, height: size }} />
   ) : (
-    <span aria-hidden className={cx("serif inline-grid shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--color-lavender)_22%,var(--color-ink))] text-lilac ring-2 ring-ink", className)}
-      style={{ width: size, height: size, fontSize: size * 0.42 }}>{initials}</span>
+    <span aria-hidden className={cx("serif inline-grid shrink-0 place-items-center rounded-full font-semibold text-white ring-2 ring-white shadow-[var(--shadow-soft)]", className)}
+      style={{ width: size, height: size, fontSize: size * 0.42, background: AVATAR_SKIES[hashName(name) % AVATAR_SKIES.length] }}>{initials}</span>
   );
 }
 

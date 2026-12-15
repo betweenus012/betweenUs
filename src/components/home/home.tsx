@@ -1,5 +1,5 @@
 "use client";
-import { Moon, Sparkle, StarField } from "@/components/celestial";
+import { LittleWorld, Moon, Sparkle, StarField } from "@/components/celestial";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -58,7 +58,7 @@ function Hero() {
       <p className="eyebrow rise relative flex items-center gap-2"><Sparkle size={9} hue="sky" twinkle />{formatDay(today, locale, { weekday: "long", day: "numeric", month: "long" })}</p>
       <h1 className="display rise rise-1 relative mt-3 text-[2.9rem] sm:text-[3.6rem]">{fmt(d.home[part], { name: app.me.display_name })}</h1>
       {app.partner ? (
-        <div className="mt-10 grid grid-cols-[auto_1fr] items-start gap-5">
+        <div className="card tint-pink mt-8 grid grid-cols-[auto_1fr] items-start gap-5 p-5">
           <div className="rise rise-1 relative mt-1 flex flex-col items-center" aria-hidden>
             <div className="relative flex">
               <ProfileAvatar profile={app.partner} size={58} />
@@ -77,14 +77,16 @@ function Hero() {
 function Alone() {
   const { d } = useI18n();
   return (
-    <section className="rise rise-2 flex flex-col items-start gap-5 border-y rule-soft py-10">
-      <Motif />
+    <section className="card tint-violet rise rise-2 relative flex flex-col items-start gap-5 overflow-hidden p-7">
+      <LittleWorld className="-ms-3 w-56" />
       <h2 className="display text-[2rem]"><em>{d.home.aloneTitle}</em></h2>
       <p className="max-w-md leading-relaxed text-sand">{d.home.aloneBody}</p>
       <ButtonLink href="/settings#invite">{d.invite.inviteFriend}</ButtonLink>
     </section>
   );
 }
+
+const DOTS = ["bg-pink", "bg-sky", "bg-mint", "bg-sun", "bg-bloom", "bg-peach"];
 
 function SinceLastVisit() {
   const { d, fmt } = useI18n();
@@ -105,11 +107,11 @@ function SinceLastVisit() {
   return (
     <Section title={d.home.since}>
       {items.length ? (
-        <ul className="divide-y divide-line-soft border-y rule-soft">
-          {items.map((i) => (
+        <ul className="card divide-y divide-line-soft overflow-hidden">
+          {items.map((i, n) => (
             <li key={i.href + i.text}>
-              <Link href={i.href} className="row-link -mx-3 flex items-center justify-between gap-3 px-3 py-3.5">
-                <span>{i.text}</span>
+              <Link href={i.href} className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-panel-2">
+                <span className="flex items-center gap-3"><span aria-hidden className={cx("size-2.5 rounded-full", DOTS[n % DOTS.length])} />{i.text}</span>
                 <span aria-hidden className="text-muted rtl:-scale-x-100">→</span>
               </Link>
             </li>

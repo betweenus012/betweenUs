@@ -7,7 +7,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/env";
 import { Button, Field, Motif } from "@/components/ui";
 import { AuthFrame, SignOutButton } from "./frame";
 import { ShareLink } from "./share-link";
-import { Sparkle, StarField } from "@/components/celestial";
+import { LittleWorld, Sparkle } from "@/components/celestial";
 import { siteUrl } from "@/lib/site-url";
 import { errorMessage } from "@/lib/errors";
 
@@ -65,10 +65,7 @@ function Found() {
   if (space) {
     return (
       <div data-testid="space-ready">
-        <div className="relative -mx-2 mb-6 h-24">
-          <StarField seed={41} count={9} />
-          <Motif className="relative mx-2 w-40" />
-        </div>
+        <LittleWorld className="-ms-3 mb-4 w-56" />
         <p className="eyebrow mb-3 flex items-center gap-2"><Sparkle size={10} hue="sky" twinkle />{d.welcome.readyEyebrow}</p>
         <h1 className="display text-[2.6rem]">{d.welcome.readyTitle}</h1>
         <p className="mt-4 leading-relaxed text-sand">{fmt(d.welcome.readyBody, { space })}</p>

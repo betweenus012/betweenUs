@@ -312,9 +312,9 @@ function Bubble({ m, grouped, saved, onReply, onOpenImage }: {
     <li className={cx("group flex flex-col", mine ? "items-end" : "items-start", !grouped && "pt-2.5")}>
       <div className={cx("flex max-w-[86%] items-end gap-1 md:max-w-[72%]", mine && "flex-row-reverse")}>
         <div onClick={(e) => { if (window.matchMedia("(hover: none)").matches && !(e.target as HTMLElement).closest("button,a,audio")) setMenu((v) => !v); }}
-          className={cx("rounded-[var(--radius-xl)] px-4 py-2.5 text-[1rem] leading-relaxed shadow-[0_1px_0_rgba(255,255,255,.03)_inset]",
+          className={cx("rounded-[var(--radius-xl)] px-4 py-2.5 text-[1rem] leading-relaxed shadow-[var(--shadow-soft)]",
           mine
-            ? cx("bg-[color-mix(in_oklab,var(--color-lavender)_26%,var(--color-ink))] text-cream", !grouped && "rounded-ee-md")
+            ? cx("bg-[linear-gradient(135deg,color-mix(in_oklab,var(--color-bloom)_34%,white),color-mix(in_oklab,var(--color-pink)_26%,white))] text-cream", !grouped && "rounded-ee-md")
             : cx("bg-panel text-cream", !grouped && "rounded-es-md"))}>
           {m.reply ? <ReplyQuote reply={m.reply} /> : null}
           {m.kind === "image" && m.attachment_path ? (
@@ -340,7 +340,7 @@ function Bubble({ m, grouped, saved, onReply, onOpenImage }: {
         </div>
       ) : null}
       {menu ? (
-        <div role="menu" className="rise z-10 mt-1.5 flex max-w-full flex-wrap items-center gap-0.5 rounded-full border border-line bg-panel px-1.5 py-1 shadow-[0_10px_30px_rgba(0,0,0,.35)]">
+        <div role="menu" className="rise z-10 mt-1.5 flex max-w-full flex-wrap items-center gap-0.5 rounded-full border border-line bg-panel px-1.5 py-1 shadow-[var(--shadow-lift)]">
           {REACTIONS.map((e) => (
             <button key={e} role="menuitem" type="button" aria-label={`${d.messages.react} ${e}`} className="grid size-9 place-items-center rounded-full text-xl transition-transform hover:scale-110 hover:bg-panel-2"
               onClick={() => { react.mutate(e); setMenu(false); }}>{e}</button>

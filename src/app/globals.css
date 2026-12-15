@@ -1,29 +1,36 @@
 @import "tailwindcss";
 
 /*
- * BETWEEN US — "a private evening".
- * Deep navy paper, warm cream type, lavender as the light between two people.
- * Hierarchy comes from type and space, not from boxes: surfaces are used only
- * where something is held (a sheet, a bubble, the composer).
+ * BETWEEN US — "a little world for two".
+ * Warm dawn paper, deep plum type, and a garden of colour: violet, magenta, rose,
+ * sky, mint and sunshine. Sparkles, stars and hearts float around the edges; text always
+ * stays calm and readable (every text colour is ≥ 4.5:1 on the page and on cards).
+ * Token names are kept from the first theme: "ink" is the page, "cream" is the text.
  */
 @theme {
-  --color-ink: #0c1222;          /* page: deep navy */
-  --color-ink-2: #111a2e;        /* recessed: fields, wells */
-  --color-panel: #18213a;        /* raised: sheets, bubbles */
-  --color-panel-2: #1f2a48;      /* raised, hovered */
-  --color-line: #263155;         /* hairlines */
-  --color-line-soft: #1b2442;    /* quiet dividers */
-  --color-lavender: #b3a5d8;     /* the accent */
-  --color-lilac: #d8cdf0;        /* accent text on navy */
-  --color-cream: #f4ede2;        /* primary text */
-  --color-sand: #cdbfa9;         /* warm secondary text */
-  --color-muted: #949bb2;        /* quiet text */
-  --color-rose: #dba7a2;         /* warmth: "need you", hearts */
-  --color-sky: #a9c1f0;          /* blue starlight — the second sparkle colour */
-  --color-moon: #f6efdf;         /* moonlight */
-  --color-positive: #9fc9ab;     /* sage: free time, done */
-  --color-warn: #e3bb8f;
-  --color-danger: #e79c9c;
+  --color-ink: #fff6ee;          /* page: warm dawn paper */
+  --color-ink-2: #fbede4;        /* recessed: wells, chips */
+  --color-panel: #ffffff;        /* raised: cards, sheets, bubbles */
+  --color-panel-2: #fff1e8;      /* raised, hovered */
+  --color-line: #eed8cc;         /* hairlines */
+  --color-line-soft: #f5e6dc;    /* quiet dividers */
+  --color-lavender: #7048d0;     /* the accent: violet */
+  --color-lilac: #9a2f9b;        /* accent text: magenta-violet */
+  --color-cream: #2a1736;        /* primary text: deep plum */
+  --color-sand: #7a4536;         /* warm secondary text */
+  --color-muted: #6a5d7c;        /* quiet text */
+  --color-rose: #c42f66;         /* warmth: hearts, "need you" */
+  --color-sky: #2563c4;          /* sky blue */
+  --color-moon: #ffbe3d;         /* sunshine / moonlight */
+  --color-positive: #1f7546;     /* mint-green: free time, done */
+  --color-warn: #a5560a;
+  --color-danger: #c02a45;
+  /* Decorative-only colours (never for text). */
+  --color-pink: #ff7eb3;
+  --color-peach: #ffab7a;
+  --color-mint: #5fd3a8;
+  --color-sun: #ffd25e;
+  --color-bloom: #b89bff;
 
   --font-display: var(--font-fraunces), var(--font-naskh), Georgia, serif;
   --font-sans: var(--font-manrope), var(--font-plex-arabic), system-ui, sans-serif;
@@ -39,10 +46,12 @@
 
   --animate-rise: rise .5s var(--ease-out) both;
   --animate-fade: fade .4s ease both;
+  --shadow-soft: 0 1px 2px rgba(90, 40, 90, .06), 0 8px 24px -8px rgba(112, 72, 208, .18);
+  --shadow-lift: 0 2px 4px rgba(90, 40, 90, .06), 0 18px 40px -12px rgba(196, 47, 102, .25);
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --top-h: calc(3.5rem + var(--safe-top));
@@ -54,9 +63,12 @@
 
 html { background: var(--color-ink); }
 body {
-  /* One quiet light source at the top of every page — the same everywhere, never decorative noise. */
+  /* A soft aurora of colour: peach sunrise, violet bloom, sky and mint. */
   background:
-    radial-gradient(120% 60% at 50% -10%, color-mix(in oklab, var(--color-lavender) 9%, transparent), transparent 60%),
+    radial-gradient(55% 40% at 0% 0%, color-mix(in oklab, var(--color-peach) 30%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 100% 0%, color-mix(in oklab, var(--color-bloom) 32%, transparent), transparent 70%),
+    radial-gradient(60% 45% at 100% 100%, color-mix(in oklab, var(--color-mint) 18%, transparent), transparent 70%),
+    radial-gradient(55% 40% at 0% 100%, color-mix(in oklab, var(--color-pink) 18%, transparent), transparent 70%),
     var(--color-ink);
   background-attachment: fixed;
   color: var(--color-cream);
@@ -69,8 +81,7 @@ body {
 }
 html[dir="rtl"] body { letter-spacing: 0; }
 
-/* The night sky behind everything: a few hundred faint points of light, fixed in place,
-   far quieter than any text. Two layers in lavender and blue starlight. */
+/* Confetti of tiny stars and dots in every colour of the garden, fixed behind everything. */
 body::before {
   content: "";
   position: fixed;
@@ -78,18 +89,18 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background-image:
-    radial-gradient(1px 1px at 12% 18%, color-mix(in oklab, var(--color-lilac) 55%, transparent), transparent 60%),
-    radial-gradient(1px 1px at 78% 9%, color-mix(in oklab, var(--color-sky) 60%, transparent), transparent 60%),
-    radial-gradient(1.4px 1.4px at 64% 32%, color-mix(in oklab, var(--color-cream) 45%, transparent), transparent 60%),
-    radial-gradient(1px 1px at 33% 61%, color-mix(in oklab, var(--color-sky) 45%, transparent), transparent 60%),
-    radial-gradient(1px 1px at 90% 72%, color-mix(in oklab, var(--color-lilac) 45%, transparent), transparent 60%),
-    radial-gradient(1.2px 1.2px at 6% 84%, color-mix(in oklab, var(--color-cream) 35%, transparent), transparent 60%),
-    radial-gradient(1px 1px at 48% 92%, color-mix(in oklab, var(--color-lilac) 40%, transparent), transparent 60%);
+    radial-gradient(2.5px 2.5px at 12% 18%, var(--color-pink), transparent 70%),
+    radial-gradient(2px 2px at 78% 9%, var(--color-sky), transparent 70%),
+    radial-gradient(3px 3px at 64% 32%, var(--color-sun), transparent 70%),
+    radial-gradient(2px 2px at 33% 61%, var(--color-mint), transparent 70%),
+    radial-gradient(2.5px 2.5px at 90% 72%, var(--color-bloom), transparent 70%),
+    radial-gradient(2px 2px at 6% 84%, var(--color-peach), transparent 70%),
+    radial-gradient(2px 2px at 48% 92%, var(--color-lavender), transparent 70%);
   background-size: 520px 520px, 610px 610px, 740px 740px, 430px 430px, 680px 680px, 570px 570px, 800px 800px;
-  opacity: .7;
+  opacity: .55;
 }
 
-::selection { background: color-mix(in oklab, var(--color-lavender) 45%, transparent); color: var(--color-cream); }
+::selection { background: color-mix(in oklab, var(--color-pink) 40%, transparent); color: var(--color-cream); }
 
 :focus-visible {
   outline: 2px solid var(--color-lilac);
@@ -115,7 +126,12 @@ body::before {
     letter-spacing: -0.018em;
     line-height: 1.04;
   }
-  .display em, .display-em { font-style: italic; font-weight: 340; color: var(--color-lilac); }
+  .display em, .display-em {
+    font-style: italic; font-weight: 340; color: var(--color-lilac);
+    background: linear-gradient(100deg, var(--color-lavender), var(--color-lilac) 45%, var(--color-rose));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    padding-inline-end: .14em; margin-inline-end: -.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
   html[dir="rtl"] .display { letter-spacing: 0; line-height: 1.4; font-weight: 500; }
   html[dir="rtl"] .display em, html[dir="rtl"] .display-em { font-style: normal; }
 
@@ -128,7 +144,7 @@ body::before {
 
   .field {
     width: 100%;
-    background: var(--color-ink-2);
+    background: var(--color-panel);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-md);
     padding: 0.75rem 0.9rem;
@@ -138,7 +154,7 @@ body::before {
   }
   .field::placeholder { color: color-mix(in oklab, var(--color-muted) 70%, transparent); }
   .field:hover { border-color: color-mix(in oklab, var(--color-lavender) 35%, var(--color-line)); }
-  .field:focus { outline: none; border-color: var(--color-lavender); background: color-mix(in oklab, var(--color-ink-2) 80%, var(--color-panel)); }
+  .field:focus { outline: none; border-color: var(--color-lavender); box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-bloom) 28%, transparent); }
   .field[aria-invalid="true"] { border-color: var(--color-danger); }
   select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--color-muted) 50%), linear-gradient(135deg, var(--color-muted) 50%, transparent 50%); background-position: calc(100% - 1.1rem) 52%, calc(100% - 0.8rem) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-inline-end: 2.2rem; }
   html[dir="rtl"] select.field { background-position: 1.1rem 52%, 0.8rem 52%; }
@@ -154,6 +170,36 @@ body::before {
   .scroll-x::-webkit-scrollbar { display: none; }
 
   .tabular { font-variant-numeric: tabular-nums; }
+
+  /* The main call to action: a violet-to-magenta glow that lifts a little on hover. */
+  .btn-primary {
+    color: #fff;
+    background: linear-gradient(120deg, var(--color-lavender), var(--color-lilac) 60%, #b02a78);
+    box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 8px 22px -8px rgba(154, 47, 155, .6);
+    transition: transform .2s var(--ease-soft), box-shadow .2s var(--ease-soft), filter .2s;
+  }
+  .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 12px 26px -8px rgba(154, 47, 155, .7); filter: saturate(1.1); }
+
+  /* A card that is held: white, softly lifted with a coloured shadow. */
+  .card { background: var(--color-panel); border: 1px solid var(--color-line-soft); border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); }
+
+  /* Colour-washed tiles: each part of the world has its own hue. */
+  .tint-violet { background: linear-gradient(150deg, color-mix(in oklab, var(--color-bloom) 34%, white), white 78%); }
+  .tint-pink   { background: linear-gradient(150deg, color-mix(in oklab, var(--color-pink) 30%, white), white 78%); }
+  .tint-sky    { background: linear-gradient(150deg, color-mix(in oklab, #8fc3ff 38%, white), white 78%); }
+  .tint-mint   { background: linear-gradient(150deg, color-mix(in oklab, var(--color-mint) 32%, white), white 78%); }
+  .tint-sun    { background: linear-gradient(150deg, color-mix(in oklab, var(--color-sun) 42%, white), white 78%); }
+  .tint-peach  { background: linear-gradient(150deg, color-mix(in oklab, var(--color-peach) 36%, white), white 78%); }
+
+  /* The invitation link card. */
+  .invite-card {
+    background:
+      radial-gradient(80% 120% at 100% 0%, color-mix(in oklab, var(--color-pink) 22%, transparent), transparent 60%),
+      radial-gradient(80% 120% at 0% 100%, color-mix(in oklab, var(--color-bloom) 24%, transparent), transparent 60%),
+      var(--color-panel);
+    border: 1px solid color-mix(in oklab, var(--color-bloom) 40%, var(--color-line));
+    box-shadow: var(--shadow-lift);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -190,11 +236,10 @@ html[dir="rtl"] .hand { font-family: var(--font-ruqaa), var(--font-naskh), serif
 
 .skeleton { background: color-mix(in oklab, var(--color-panel) 80%, transparent); border-radius: var(--radius-sm); animation: breathe 1.8s ease-in-out infinite; }
 
-/* Native date/time pickers on navy. */
 input[type="date"]::-webkit-calendar-picker-indicator,
-input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(.8) sepia(.2) hue-rotate(200deg); opacity: .7; }
+input[type="time"]::-webkit-calendar-picker-indicator { opacity: .7; }
 
-dialog::backdrop { background: color-mix(in oklab, var(--color-ink) 78%, transparent); backdrop-filter: blur(3px); }
+dialog::backdrop { background: color-mix(in oklab, var(--color-cream) 35%, transparent); backdrop-filter: blur(4px); }
 
 /* Voice: the live waveform breathes a little while recording. */
 @keyframes wave-live { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.82); } }
@@ -216,7 +261,7 @@ dialog::backdrop { background: color-mix(in oklab, var(--color-ink) 78%, transpa
 .card-rise { animation: card-rise .8s .35s var(--ease-out) both; }
 
 /* Scrapbook pages: a slightly lifted, tilted card. */
-.scrap { box-shadow: 0 10px 30px rgba(0,0,0,.25), 0 1px 0 rgba(255,255,255,.06) inset; }
+.scrap { box-shadow: var(--shadow-lift); }
 .scrap:nth-child(odd) { transform: rotate(-.6deg); }
 .scrap:nth-child(even) { transform: rotate(.5deg); }
 
@@ -224,3 +269,14 @@ dialog::backdrop { background: color-mix(in oklab, var(--color-ink) 78%, transpa
   .wave-live, .burst-star, .card-rise, .glow-in { animation: none !important; }
   .envelope-flap { transition: none; }
 }
+
+/* Playful touches. */
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+.wiggle-hover:hover .wiggle-target, .wiggle-hover:focus-visible .wiggle-target { animation: wiggle .5s ease-in-out; }
+@keyframes float-y { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(3deg); } }
+.float { animation: float-y 6s ease-in-out infinite; }
+@keyframes orbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.orbit { animation: orbit 40s linear infinite; transform-box: view-box; transform-origin: center; }
+.lift { transition: transform .25s var(--ease-soft), box-shadow .25s var(--ease-soft); }
+.lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+@media (prefers-reduced-motion: reduce) { .float, .orbit { animation: none !important; } .lift:hover { transform: none; } }

@@ -115,7 +115,7 @@ export function UpdateCard({ u, saved, detail }: { u: UpdateRow; saved: boolean;
   const highlight = u.kind === "highlight";
 
   return (
-    <article className={cx("fade py-8", highlight && "relative")} aria-labelledby={`u-${u.id}`}>
+    <article className={cx("fade", detail ? "py-8" : "card my-4 px-5 py-6 md:px-6", highlight && "relative", highlight && !detail && "tint-sun")} aria-labelledby={`u-${u.id}`}>
       <header className="mb-4 flex items-center gap-3">
         <MemberAvatar id={u.author_id} size={36} />
         <div className="min-w-0 flex-1">

@@ -1,15 +1,15 @@
 "use client";
-// Visual covers for adventures: a night-sky gradient, scattered stars and a hairline glyph.
+// Visual covers for adventures: a bright two-colour sky, scattered sparkles and a hairline glyph.
 import { useMemo } from "react";
 import type { Cover } from "@/lib/world/catalog";
 import { cx } from "@/components/ui";
 import { Moon, SPARKLE_PATH } from "@/components/celestial";
 
 const PALETTE: Record<Cover, [string, string]> = {
-  stars: ["#1d2550", "#3b3470"], moon: ["#1a2347", "#4a4579"], picnic: ["#203a44", "#5b6e8f"], cafe: ["#2b2338", "#6d5470"],
-  film: ["#1b1d3a", "#4b3a66"], books: ["#23253f", "#5c4e6b"], art: ["#2a2050", "#7a5c95"], music: ["#1f2152", "#5a4aa0"],
-  city: ["#151d38", "#3a4a7a"], sea: ["#13294a", "#3f6c99"], desert: ["#2b2240", "#8a6a7d"], kitchen: ["#2a2338", "#735c74"],
-  game: ["#1a2048", "#4d4f99"], letter: ["#25223d", "#6b5a84"], road: ["#17213d", "#4f5f88"], camera: ["#1d1f3f", "#565083"],
+  stars: ["#6c4ad6", "#ff8fc2"], moon: ["#4b3fb8", "#b89bff"], picnic: ["#2fae86", "#ffd25e"], cafe: ["#d9734e", "#ffc59a"],
+  film: ["#7a3fc9", "#ff7eb3"], books: ["#3a62c9", "#9fd0ff"], art: ["#e0457f", "#ffb36b"], music: ["#5a3fd8", "#5fd3c0"],
+  city: ["#3546b8", "#ff9fb8"], sea: ["#1f7fc4", "#6fe0d0"], desert: ["#e0704a", "#ffd486"], kitchen: ["#c9506b", "#ffc78a"],
+  game: ["#4a52e0", "#7fe0a8"], letter: ["#b0408f", "#ffc2d6"], road: ["#3d7ad6", "#ffd25e"], camera: ["#8a44c9", "#ffa6c9"],
 };
 
 // 24×24 hairline glyphs.
@@ -46,20 +46,20 @@ export function AdventureCover({ cover, seed, className, size = "md" }: { cover:
     return Array.from({ length: size === "sm" ? 5 : 9 }, () => ({ x: r() * 100, y: r() * 70, s: 3 + r() * 6, o: 0.35 + r() * 0.6, sky: r() > 0.5, d: r() * 4 }));
   }, [seed, size]);
   return (
-    <div aria-hidden className={cx("relative overflow-hidden", className)} style={{ background: `radial-gradient(120% 90% at 80% 0%, ${b}, ${a} 70%)` }}>
+    <div aria-hidden className={cx("relative overflow-hidden", className)} style={{ background: `radial-gradient(120% 110% at 85% 0%, ${b}, ${a} 75%)` }}>
       <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100">
         {stars.map((s, i) => (
           <path key={i} d={SPARKLE_PATH} transform={`translate(${s.x} ${s.y}) scale(${s.s / 24})`}
-            fill={s.sky ? "var(--color-sky)" : "var(--color-lilac)"} opacity={s.o}
+            fill={s.sky ? "#ffffff" : "var(--color-sun)"} opacity={s.o}
             className="twinkle" style={{ ["--tw" as string]: `${3.5 + s.d}s`, animationDelay: `${s.d}s` }} />
         ))}
       </svg>
       {key === "moon" ? <Moon size={size === "lg" ? 56 : 32} className="absolute end-4 top-3 drift" /> : null}
-      <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-moon)" strokeWidth={1.1} strokeLinecap="round" strokeLinejoin="round"
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round"
         className={cx("absolute bottom-3 start-4 opacity-90", size === "lg" ? "size-14" : size === "sm" ? "size-7" : "size-10")}>
         <path d={GLYPH[key]} />
       </svg>
-      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink/40 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/15 to-transparent" />
     </div>
   );
 }

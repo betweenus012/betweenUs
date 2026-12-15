@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { setLocaleCookie } from "@/components/app/locale-sync";
 import { Mark } from "@/components/ui";
-import { Constellation, Moon, Sparkle, StarField } from "@/components/celestial";
+import { LittleWorld, Sparkle, StarField } from "@/components/celestial";
 
 /** The doorway: signed-out and onboarding pages. A letter on the left, the form on the right. */
 export function AuthFrame({ children }: { children: React.ReactNode }) {
@@ -11,24 +11,23 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   return (
     <div className="mx-auto grid min-h-dvh max-w-6xl md:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden flex-col justify-between overflow-hidden border-e rule-soft px-14 py-14 md:flex">
+      <aside className="relative m-4 hidden flex-col justify-between overflow-hidden rounded-[28px] px-12 py-12 md:flex"
+        style={{ background: "radial-gradient(90% 70% at 0% 0%, color-mix(in oklab, var(--color-peach) 45%, white), transparent 60%), radial-gradient(80% 70% at 100% 20%, color-mix(in oklab, var(--color-bloom) 45%, white), transparent 60%), radial-gradient(90% 60% at 50% 100%, color-mix(in oklab, var(--color-mint) 35%, white), transparent 65%), #fff" }}>
         <StarField seed={3} count={16} />
-        <Moon size={64} className="drift absolute end-16 top-24" />
         <span className="relative flex items-center gap-3"><Mark size={36} /><span className="display text-[1.7rem]">{d.app.name}</span></span>
         <div className="rise relative">
-          <Constellation className="mb-8 w-64" />
-          <p className="display max-w-md text-[3.1rem] leading-[1.05]">{d.auth.frameLine1} <em>{d.auth.frameLine2}</em></p>
+          <LittleWorld className="-ms-4 mb-6 w-80" />
+          <p className="display max-w-md text-[2.6rem] leading-[1.08] lg:text-[2.9rem]">{d.auth.frameLine1} <em>{d.auth.frameLine2}</em></p>
           <p className="hand mt-5 -rotate-2 text-[1.6rem] text-lilac">{d.auth.frameNote}</p>
           <p className="serif mt-5 max-w-sm text-lg italic text-sand">{d.app.tagline}</p>
         </div>
         <p className="relative flex items-center gap-2 text-xs text-muted"><Sparkle size={8} hue="sky" />{d.auth.frameFoot}</p>
       </aside>
       <div className="relative flex min-h-dvh flex-col px-6 pb-10 pt-[calc(1.75rem+var(--safe-top))] sm:px-12 md:px-16 md:pt-14">
-        <div className="md:hidden"><StarField seed={5} count={6} zone="corner" className="top-16 h-56" /></div>
-        <Moon size={34} className="drift absolute end-8 top-[calc(5.5rem+var(--safe-top))] md:hidden" />
+        <div className="md:hidden"><StarField seed={5} count={8} zone="corner" className="top-16 h-56" /></div>
         <div className="relative mb-14 flex items-center justify-between md:justify-end">
           <span className="flex items-center gap-2.5 md:hidden"><Mark size={30} /><span className="display text-[1.4rem]">{d.app.name}</span></span>
-          <button type="button" className="rounded-full border border-line px-3.5 py-1.5 text-sm text-sand transition-colors hover:border-lavender/60 hover:text-cream"
+          <button type="button" className="rounded-full border border-line bg-panel/80 px-3.5 py-1.5 text-sm text-sand shadow-[var(--shadow-soft)] transition-colors hover:border-lavender/60 hover:text-cream"
             onClick={() => { setLocaleCookie(locale === "ar" ? "en" : "ar"); router.refresh(); }}>
             {locale === "ar" ? "English" : "العربية"}
           </button>

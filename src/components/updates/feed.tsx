@@ -63,7 +63,7 @@ export function UpdatesFeed() {
       {q.isLoading ? <Skeleton lines={6} className="mt-6" /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !items.length ? (
         <EmptyState title={d.updates.emptyTitle} body={d.updates.empty} action={<Button variant="secondary" onClick={() => setComposer(true)}>{d.updates.share}</Button>} />
       ) : (
-        <div className="divide-y divide-line-soft">
+        <div>
           {items.map((u) => <UpdateCard key={u.id} u={u} saved={saved.data?.has(u.id) ?? false} />)}
         </div>
       )}
@@ -178,7 +178,7 @@ export function SavedUpdates() {
     <>
       <PageHeader title={d.updates.saved} back={<BackLink href="/updates">{d.updates.title}</BackLink>} />
       {q.isLoading ? <Skeleton lines={5} /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !q.data?.length ? <EmptyState body={d.updates.noSaved} /> : (
-        <div className="divide-y divide-line-soft">{q.data.map(({ update }) => update && <UpdateCard key={update.id} u={update} saved />)}</div>
+        <div>{q.data.map(({ update }) => update && <UpdateCard key={update.id} u={update} saved />)}</div>
       )}
     </>
   );

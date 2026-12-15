@@ -6,7 +6,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useI18n } from "@/lib/i18n/provider";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Button, ButtonLink, Motif, Skeleton } from "@/components/ui";
-import { Sparkle, StarField } from "@/components/celestial";
+import { LittleWorld, Sparkle } from "@/components/celestial";
 import { SignUpForm } from "./signup-form";
 import { AuthFrame, SignOutButton } from "./frame";
 import { errorMessage } from "@/lib/errors";
@@ -71,10 +71,7 @@ export function InviteView({ token, signedInEmail, auto = false }: { token: stri
         <Notice title={d.invite.title} body={d.invite.full} />
       ) : (
         <>
-          <div className="relative -mx-2 mb-6 h-28">
-            <StarField seed={23} count={7} />
-            <Motif className="relative mx-2 w-44" />
-          </div>
+          <LittleWorld className="-ms-3 mb-4 w-56" />
           <p className="eyebrow">{d.invite.title}</p>
           <h1 className="display mt-3 text-5xl">{p.space_name}</h1>
           <p className="serif mt-5 text-xl italic text-sand">{fmt(d.invite.from, { name: p.inviter_name ?? "…", space: p.space_name })}</p>

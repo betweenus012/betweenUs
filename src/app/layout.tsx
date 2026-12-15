@@ -1,3 +1,4 @@
+import { SparkleClicks } from "@/components/sparkle-clicks";
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Manrope, IBM_Plex_Sans_Arabic, Noto_Naskh_Arabic, Caveat, Aref_Ruqaa } from "next/font/google";
 import "./globals.css";
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#11182d",
+  themeColor: "#fff6ee",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -50,6 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <AuthLinkHandler />
         </I18nProvider>
         <ServiceWorker />
+        <SparkleClicks />
       </body>
     </html>
   );

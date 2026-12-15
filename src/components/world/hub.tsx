@@ -27,7 +27,7 @@ function DailyPrompt({ kind, prompt, moments, eyebrow }: { kind: "answer" | "dai
   const theirs = moments.find((m) => m.author_id !== app.userId);
   const text = promptIn(prompt, locale);
   return (
-    <article className="relative overflow-hidden rounded-[var(--radius-xl)] border border-line bg-panel/70 p-5" data-testid={`daily-${kind}`}>
+    <article className={cx("relative overflow-hidden rounded-[var(--radius-xl)] border border-line-soft p-5 shadow-[var(--shadow-soft)]", kind === "answer" ? "tint-violet" : "tint-mint")} data-testid={`daily-${kind}`}>
       <Sparkle size={10} hue="sky" twinkle className="absolute end-5 top-5" />
       <p className="eyebrow mb-2">{eyebrow}</p>
       <h3 className="display text-[1.45rem] leading-snug text-cream">{text}</h3>
@@ -68,7 +68,7 @@ function WeeklyIdeas() {
     <Section title={d.world.weeklyIdeas} eyebrow={d.world.weeklyIdeasBody}>
       <div className="scroll-x -mx-5 flex gap-3 px-5 pb-2 md:mx-0 md:grid md:grid-cols-3 md:px-0">
         {plans.map((p) => (
-          <article key={p.key} className="w-64 shrink-0 overflow-hidden rounded-[var(--radius-lg)] border border-line bg-panel/70 md:w-auto">
+          <article key={p.key} className="lift w-64 shrink-0 overflow-hidden rounded-[var(--radius-lg)] border border-line-soft bg-panel shadow-[var(--shadow-soft)] md:w-auto">
             <AdventureCover cover={String(p.cover)} seed={p.title} className="h-24" size="sm" />
             <div className="p-3.5">
               <h3 className="font-semibold leading-snug text-cream">{p.title}</h3>
@@ -112,10 +112,10 @@ function LittleMoments({ moments }: { moments: Moment[] }) {
   );
 }
 
-function Tile({ href, title, body, accent }: { href: string; title: string; body: string; accent?: React.ReactNode }) {
+function Tile({ href, title, body, accent, tint }: { href: string; title: string; body: string; accent?: React.ReactNode; tint: string }) {
   return (
-    <Link href={href} className="group relative flex min-h-28 flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] border border-line bg-panel/60 p-4 transition-colors hover:border-lavender/50">
-      <div className="absolute end-3 top-3 opacity-80 transition-transform group-hover:scale-110">{accent}</div>
+    <Link href={href} className={cx("lift wiggle-hover group relative flex min-h-28 flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] border border-line-soft p-4 shadow-[var(--shadow-soft)]", tint)}>
+      <div className="wiggle-target absolute end-3 top-3 transition-transform group-hover:scale-125">{accent}</div>
       <h3 className="display max-w-[85%] text-[1.3rem] leading-tight text-cream">{title}</h3>
       <p className="mt-2 flex items-end justify-between gap-2 text-sm text-muted">
         <span>{body}</span><IconChevron size={16} className="shrink-0 text-lavender" />
@@ -143,11 +143,11 @@ export function WorldHub() {
         subtitle={d.world.intro} />
 
       <div className="grid grid-cols-2 gap-3">
-        <Tile href="/world/adventures" title={d.world.tiles.adventures} body={d.world.tiles.adventuresBody} accent={<Sparkle size={16} hue="sky" twinkle />} />
-        <Tile href="/someday" title={d.world.tiles.bucket} body={d.world.tiles.bucketBody} accent={<Moon size={26} glow={false} />} />
-        <Tile href="/world/surprise" title={d.world.tiles.surprise} body={d.world.tiles.surpriseBody} accent={<Sparkle size={14} hue="lilac" twinkle />} />
-        <Tile href="/world/letters" title={d.world.tiles.letters} body={d.world.tiles.lettersBody} accent={<TinyHeart size={14} className="text-rose" />} />
-        <Link href="/world/game" className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-lavender/30 bg-[linear-gradient(120deg,color-mix(in_oklab,var(--color-lavender)_14%,transparent),color-mix(in_oklab,var(--color-sky)_10%,transparent))] p-4 hover:border-lavender/60" data-testid="streak-tile">
+        <Tile href="/world/adventures" title={d.world.tiles.adventures} body={d.world.tiles.adventuresBody} tint="tint-sky" accent={<Sparkle size={20} hue="sky" twinkle />} />
+        <Tile href="/someday" title={d.world.tiles.bucket} body={d.world.tiles.bucketBody} tint="tint-sun" accent={<Moon size={28} glow={false} />} />
+        <Tile href="/world/surprise" title={d.world.tiles.surprise} body={d.world.tiles.surpriseBody} tint="tint-violet" accent={<Sparkle size={20} hue="bloom" twinkle />} />
+        <Tile href="/world/letters" title={d.world.tiles.letters} body={d.world.tiles.lettersBody} tint="tint-pink" accent={<TinyHeart size={20} className="text-pink" filled />} />
+        <Link href="/world/game" className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] lift border border-line-soft bg-[linear-gradient(120deg,color-mix(in_oklab,var(--color-peach)_40%,white),color-mix(in_oklab,var(--color-sun)_40%,white)_55%,color-mix(in_oklab,var(--color-pink)_30%,white))] p-4 shadow-[var(--shadow-soft)]" data-testid="streak-tile">
           <div>
             <p className="eyebrow mb-1">{d.world.tiles.game}</p>
             <p className="display text-[2rem] leading-none text-cream">{daysLabel(streak, locale)}</p>
