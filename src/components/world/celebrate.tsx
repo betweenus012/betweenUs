@@ -1,6 +1,6 @@
 "use client";
 // A small celebration: a burst of lavender and sky stars around a message.
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SPARKLE_PATH } from "@/components/celestial";
 import { useI18n } from "@/lib/i18n/provider";
 import { Button } from "@/components/ui";
@@ -31,6 +31,17 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<string | null>(null);
   const [n, setN] = useState(0);
   const celebrate = useCallback((m: string) => { setMessage(m); setN((x) => x + 1); }, []);
+  const close = useRef<HTMLButtonElement>(null);
+  // A celebration is a moment, not a wall: it fades by itself, and Escape or a tap closes it sooner.
+  useEffect(() => {
+    if (!message) return;
+    const before = document.activeElement as HTMLElement | null;
+    close.current?.focus();
+    const t = setTimeout(() => setMessage(null), 4000);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMessage(null); };
+    window.addEventListener("keydown", onKey);
+    return () => { clearTimeout(t); window.removeEventListener("keydown", onKey); before?.focus?.(); };
+  }, [message, n]);
   return (
     <Ctx.Provider value={celebrate}>
       {children}
@@ -40,7 +51,7 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
           <div className="glow-in relative w-full max-w-sm rounded-[var(--radius-xl)] border border-lavender/40 bg-panel px-6 py-10 text-center shadow-2xl" key={n}>
             <StarBurst />
             <p className="display relative text-[2rem] leading-tight text-cream"><em>{message}</em></p>
-            <Button className="relative mt-6" onClick={() => setMessage(null)}>{d.celebrate.close}</Button>
+            <Button ref={close} className="relative mt-6" onClick={() => setMessage(null)}>{d.celebrate.close}</Button>
           </div>
         </div>
       ) : null}

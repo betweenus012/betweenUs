@@ -44,9 +44,20 @@ async function axe(page: Page, label: string) {
 async function record(page: Page, scope: ReturnType<Page["locator"]> | Page, ms = 2600) {
   await scope.getByTestId("voice-start").first().click();
   await expect(page.getByTestId("voice-recording").first()).toBeVisible();
+  // The recorder must fit the screen (no sideways scrolling on a phone).
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.waitForTimeout(ms);
   await page.getByTestId("voice-recording").first().getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByTestId("voice-preview").first()).toBeVisible();
+}
+
+/** A celebration appears after a shared milestone; close it the way a person would. */
+async function celebrated(page: Page) {
+  const btn = page.getByRole("button", { name: "Lovely" });
+  await expect(btn).toBeVisible();
+  await expect(btn).toBeFocused();
+  await btn.click();
+  await expect(btn).toHaveCount(0);
 }
 
 const uid = (email: string) => sql(`select id from auth.users where email = '${email}'`);
@@ -161,14 +172,23 @@ test("plan together: propose, accept, vote on a date and it lands on the shared 
 
   await founder.goto(url);
   await founder.getByTestId("accept-adventure").click();
+  await celebrated(founder);
   await expect(founder.getByText("Pick a date together")).toBeVisible();
   await founder.getByRole("button", { name: "Suggest a time" }).click();
   await expect(founder.getByTestId("date-option")).toHaveCount(1);
+  // Changing your mind updates the same vote.
+  const opt = founder.getByTestId("date-option");
+  await opt.getByRole("button", { name: "Maybe" }).click();
+  await expect(opt.getByRole("button", { name: "Maybe" })).toHaveAttribute("aria-pressed", "true");
+  await opt.getByRole("button", { name: "Works for me" }).click();
+  await expect(opt.getByRole("button", { name: "Works for me" })).toHaveAttribute("aria-pressed", "true");
+  expect(sql(`select count(*) from public.adventure_votes`)).toBe("1");
   // The person who suggested it already said yes; the other one agrees.
   await friend.reload();
   await friend.getByTestId("date-option").getByRole("button", { name: "Works for me" }).click();
   await expect(friend.getByTestId("schedule")).toBeVisible();
   await friend.getByTestId("schedule").click();
+  await celebrated(friend);
   await expect(friend.getByText(/On your calendar for/)).toBeVisible();
   const id = url.split("/").pop();
   expect(sql(`select p.status from public.adventures a join public.plan_invitations p on p.id = a.invitation_id where a.id = '${id}'`)).toBe("accepted");
@@ -179,8 +199,9 @@ test("plan together: propose, accept, vote on a date and it lands on the shared 
   // Completing it celebrates and rewards both, once.
   await founder.goto(url);
   await founder.getByTestId("complete-adventure").click();
+  await celebrated(founder);
   await expect(founder.getByText("Completed").first()).toBeVisible();
-  expect(sql(`select count(*) from public.point_events where action = 'plan_completed' and source = '${id}'`)).toBe("2");
+  expect(sql(`select count(*) from public.point_events where action = 'plan_completed' and source_id = '${id}'`)).toBe("2");
 });
 
 test("daily question answered by both keeps the shared streak", async () => {
@@ -203,7 +224,8 @@ test("a sealed letter stays hidden until it unlocks", async () => {
   await founder.getByTestId("write-letter").click();
   await founder.getByLabel("On the envelope").fill("For a rainy day");
   await founder.getByLabel("Your letter").fill("Remember the picnic? Let's do it again.");
-  await founder.getByRole("radio", { name: "In a month" }).click();
+  await founder.getByText("In a month", { exact: true }).click();
+  await expect(founder.getByRole("radio", { name: "In a month" })).toBeChecked();
   await founder.getByTestId("seal-letter").click();
   await expect(founder.getByTestId("letter").filter({ hasText: "For a rainy day" })).toBeVisible();
 
@@ -218,6 +240,8 @@ test("a sealed letter stays hidden until it unlocks", async () => {
   const letter = friend.getByTestId("letter").filter({ hasText: "For a rainy day" });
   await expect(letter.getByText("Ready to open ✦")).toBeVisible();
   await letter.getByRole("button", { name: "Open" }).click();
+  // Celebrations also fade on their own.
+  await expect(friend.getByRole("button", { name: "Lovely" })).toHaveCount(0, { timeout: 8000 });
   await expect(letter.getByText("Remember the picnic?")).toBeVisible();
   await expect.poll(() => sql(`select opened_at is not null from public.letters where title = 'For a rainy day'`)).toBe("t");
   await axe(friend, "letters");

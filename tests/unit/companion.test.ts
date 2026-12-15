@@ -13,6 +13,7 @@ function cfg(provider: ProviderConfig["provider"]): ProviderConfig {
 }
 
 function mockFetch(body: unknown, status = 200) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   return vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
     new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
 }

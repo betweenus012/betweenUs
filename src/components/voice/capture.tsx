@@ -42,7 +42,7 @@ export function VoiceCapture({ value, onChange, label, maxSeconds = 300, compact
 
   if (value) {
     return (
-      <div className="flex items-center gap-2 rounded-[var(--radius-lg)] border border-lavender/30 bg-ink-2/70 p-2 ps-3" data-testid="voice-preview">
+      <div className="flex w-full min-w-0 max-w-full items-center gap-2 rounded-[var(--radius-lg)] border border-lavender/30 bg-ink-2/70 p-2 ps-3" data-testid="voice-preview">
         <LocalPreview url={value.url} durationMs={value.durationMs} peaks={value.peaks} />
         <IconButton label={d.voice.delete} onClick={() => { onChange(null); r.reset(); }}><IconTrash size={18} /></IconButton>
       </div>
@@ -50,7 +50,7 @@ export function VoiceCapture({ value, onChange, label, maxSeconds = 300, compact
   }
   if (r.state === "recording" || r.state === "paused" || r.state === "requesting") {
     return (
-      <div className="rounded-[var(--radius-lg)] border border-lavender/40 bg-ink-2/80 p-2 ps-3" data-testid="voice-recording">
+      <div className="w-full min-w-0 max-w-full rounded-[var(--radius-lg)] border border-lavender/40 bg-ink-2/80 p-2 ps-3" data-testid="voice-recording">
         <div className="flex items-center gap-2">
           <span className={cx("size-2 shrink-0 rounded-full", r.state === "recording" ? "animate-pulse bg-rose" : "bg-muted")} aria-hidden />
           <span role="status" aria-live="polite" className="w-12 shrink-0 text-sm tabular-nums text-cream">

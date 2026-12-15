@@ -235,6 +235,22 @@ $$;
 
 -- Triggers on real activity ----------------------------------------------------
 
+-- Rewards must never block the real action: if awarding fails unexpectedly, the message,
+-- update or plan is still saved and the failure is logged as a warning.
+create or replace function private.try_award(p_space uuid, p_user uuid, p_action text, p_source uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.award(p_space, p_user, p_action, p_source);
+exception when others then
+  raise warning 'between-us: award % skipped (%)', p_action, sqlstate;
+end;
+$$;
+revoke all on function private.try_award(uuid, uuid, text, uuid) from public, anon, authenticated;
+
 create or replace function private.award_on_message()
 returns trigger
 language plpgsql
@@ -243,7 +259,7 @@ set search_path = ''
 as $$
 begin
   if new.kind = 'voice' and coalesce(new.attachment_duration_ms, 0) >= 2000 then
-    perform private.award(new.space_id, new.sender_id, 'voice_message', new.id);
+    perform private.try_award(new.space_id, new.sender_id, 'voice_message', new.id);
   end if;
   return null;
 end;
@@ -259,7 +275,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform private.award(new.space_id, new.author_id, 'life_update', new.id);
+  perform private.try_award(new.space_id, new.author_id, 'life_update', new.id);
   return null;
 end;
 $$;
@@ -279,7 +295,7 @@ begin
   if new.kind = 'audio' and coalesce(new.duration_ms, 0) >= 2000 then
     select u.author_id into v_author from public.life_updates u where u.id = new.update_id;
     -- One reward per update, however many clips it holds.
-    perform private.award(new.space_id, v_author, 'voice_update', new.update_id);
+    perform private.try_award(new.space_id, v_author, 'voice_update', new.update_id);
   end if;
   return null;
 end;
@@ -295,7 +311,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform private.award(new.space_id, new.author_id,
+  perform private.try_award(new.space_id, new.author_id,
     case new.kind
       when 'answer' then 'daily_answer'
       when 'daily_challenge' then 'challenge'
@@ -318,7 +334,7 @@ set search_path = ''
 as $$
 begin
   if new.voice_clip_id is not null then
-    perform private.award(new.space_id, new.author_id, 'voice_memory', new.id);
+    perform private.try_award(new.space_id, new.author_id, 'voice_memory', new.id);
   end if;
   return null;
 end;
@@ -335,7 +351,7 @@ set search_path = ''
 as $$
 begin
   if new.voice_clip_id is not null then
-    perform private.award(new.space_id, new.author_id, 'voice_note', new.id);
+    perform private.try_award(new.space_id, new.author_id, 'voice_note', new.id);
   end if;
   return null;
 end;
@@ -355,7 +371,7 @@ set search_path = ''
 as $$
 begin
   if new.status = 'completed' and old.status is distinct from 'completed' then
-    perform private.award(new.space_id, m.user_id, 'plan_completed', new.id)
+    perform private.try_award(new.space_id, m.user_id, 'plan_completed', new.id)
        from public.friendship_members m where m.space_id = new.space_id;
   end if;
   return null;

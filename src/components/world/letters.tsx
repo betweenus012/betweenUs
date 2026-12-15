@@ -130,9 +130,9 @@ function LetterCard({ l, now }: { l: Letter; now: number }) {
   const readable = mine || unlocked;
   const show = mine ? reading : reading || !!l.opened_at;
   return (
-    <article id={l.id} className={cx("scrap rounded-[var(--radius-lg)] border p-4", unlocked && !mine && !l.opened_at ? "border-lavender/60" : "border-line", "bg-[color-mix(in_oklab,var(--color-panel)_88%,var(--color-moon))]")} data-testid="letter">
+    <article id={l.id} className={cx("scrap rounded-[var(--radius-lg)] border p-4", unlocked && !mine && !l.opened_at ? "border-lavender/60" : "border-line", "bg-[color-mix(in_oklab,var(--color-panel)_95%,var(--color-moon))]")} data-testid="letter">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted">{mine ? d.letters.fromYou : fmt(d.letters.fromThem, { name: partner })} · {l.recipient === "both" ? d.letters.toBoth : (mine ? partner : d.common.you)}</p>
+        <p className="text-xs text-sand">{mine ? d.letters.fromYou : fmt(d.letters.fromThem, { name: partner })} · {l.recipient === "both" ? d.letters.toBoth : (mine ? partner : d.common.you)}</p>
         {unlocked ? <Badge tone={l.opened_at || mine ? "muted" : "lavender"}>{l.opened_at || mine ? d.letters.opened : d.letters.readyToOpen}</Badge>
           : <Badge tone="muted"><IconLock size={11} />&nbsp;{fmt(d.letters.sealed, { date: formatDateTime(l.unlock_at, tz, locale) })}</Badge>}
       </div>

@@ -28,12 +28,12 @@ export function Waveform({ peaks, progress = 0, bars = 48, className, live }: { 
     return Array.from({ length: bars }, (_, i) => peaks[Math.floor((i / bars) * peaks.length)] ?? 0);
   }, [peaks, bars, live]);
   return (
-    <div aria-hidden className={cx("flex h-8 items-center gap-[2px]", className)}>
+    <div aria-hidden className={cx("flex h-8 min-w-0 items-center gap-[2px]", className)}>
       {shaped.map((v, i) => {
         const played = (i + 0.5) / shaped.length <= progress;
         return (
           <span key={i}
-            className={cx("w-[3px] shrink-0 rounded-full transition-colors duration-150", live && "wave-live",
+            className={cx("min-w-px max-w-[3px] flex-1 rounded-full transition-colors duration-150", live && "wave-live",
               played ? "bg-[linear-gradient(180deg,var(--color-sky),var(--color-lavender))]" : "bg-lilac/35")}
             style={{ height: `${Math.max(10, Math.min(100, v))}%` }} />
         );
@@ -107,7 +107,7 @@ export function VoicePlayer({ path, durationMs, peaks, bucket = "voice", tone = 
           }}>
           <Waveform peaks={shape} progress={progress} />
         </div>
-        <div className="mt-0.5 flex items-center justify-between text-[11px] tabular-nums text-muted">
+        <div className={cx("mt-0.5 flex items-center justify-between text-[11px] tabular-nums", tone === "mine" ? "text-lilac" : "text-muted")}>
           <span>{fmtClock((playing || pos ? pos : total) * 1000)}</span>
         </div>
       </div>

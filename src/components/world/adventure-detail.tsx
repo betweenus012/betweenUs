@@ -129,7 +129,12 @@ function DatePicker({ adventure, options, onChanged }: { adventure: Adventure; o
 
   async function vote(option: Option, value: "yes" | "maybe" | "no") {
     const sb = supabaseBrowser();
-    const { error } = await sb.from("adventure_votes").upsert({ option_id: option.id, user_id: app.userId, space_id: app.spaceId, value }, { onConflict: "option_id,user_id" });
+    // Only a vote's value may change, so update an existing vote and insert a new one otherwise.
+    const had = option.votes.some((v) => v.user_id === app.userId);
+    let { error } = had
+      ? await sb.from("adventure_votes").update({ value }).match({ option_id: option.id, user_id: app.userId })
+      : await sb.from("adventure_votes").insert({ option_id: option.id, user_id: app.userId, space_id: app.spaceId, value });
+    if (error?.code === "23505") ({ error } = await sb.from("adventure_votes").update({ value }).match({ option_id: option.id, user_id: app.userId }));
     if (error) toast(errorMessage(error, d), "error");
     onChanged();
   }
