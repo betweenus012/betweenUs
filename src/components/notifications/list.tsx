@@ -34,6 +34,19 @@ export function notificationText(n: Note, d: Dictionary, fmt: (s: string, v: Rec
       return { title: fmt(t.connection_status, { name, status: typeof d.status[s] === "string" ? (d.status[s] as string) : "" }), body: str("message") };
     }
     case "member_joined": return { title: fmt(t.member_joined, { name }), body: "" };
+    case "adventure": {
+      const ev = str("event") as keyof typeof t.adventureEvents;
+      const verb = t.adventureEvents[ev] ?? t.adventureEvents.proposed;
+      return { title: fmt(t.adventure, { name, title: verb }), body: ev === "note" ? `${str("title")} · ${str("preview")}` : str("title") };
+    }
+    case "letter": return { title: data.own ? t.letterBoth : t.letter, body: "" };
+    case "moment": {
+      const kind = str("kind");
+      return { title: fmt(kind === "song" ? t.momentSong : kind === "photo" ? t.momentPhoto : t.moment, { name }), body: str("preview") };
+    }
+    case "celebration": return str("event") === "streak"
+      ? { title: fmt(t.celebrationStreak, { n: typeof data.days === "number" ? data.days : 0 }), body: "" }
+      : { title: fmt(t.celebrationAdventure, { title: str("title") }), body: "" };
     default: return { title: d.app.name, body: "" };
   }
 }

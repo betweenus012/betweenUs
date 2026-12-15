@@ -645,7 +645,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id": string,"body"?: string | null,"created_at"?: string,"day": string,"id"?: string,"image_mime"?: string | null,"image_path"?: string | null,"image_size"?: number | null,"kind": Database["public"]['Enums']["moment_kind"],"link"?: string | null,"prompt_key"?: string | null,"prompt_text"?: string | null,"space_id": string,"voice_clip_id"?: string | null,"week_start": string
+                    "author_id": string,"body"?: string | null,"created_at"?: string,"day"?: string,"id"?: string,"image_mime"?: string | null,"image_path"?: string | null,"image_size"?: number | null,"kind": Database["public"]['Enums']["moment_kind"],"link"?: string | null,"prompt_key"?: string | null,"prompt_text"?: string | null,"space_id": string,"voice_clip_id"?: string | null,"week_start"?: string
                   }
                   Update: {
                     "author_id"?: string,"body"?: string | null,"created_at"?: string,"day"?: string,"id"?: string,"image_mime"?: string | null,"image_path"?: string | null,"image_size"?: number | null,"kind"?: Database["public"]['Enums']["moment_kind"],"link"?: string | null,"prompt_key"?: string | null,"prompt_text"?: string | null,"space_id"?: string,"voice_clip_id"?: string | null,"week_start"?: string

@@ -32,14 +32,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/time", label: d.nav.time, Icon: IconTime, badge: 0 },
     { href: "/messages", label: d.nav.messages, Icon: IconChat, badge: unread },
     { href: "/updates", label: d.nav.updates, Icon: IconLeaf, badge: 0 },
-    { href: "/someday", label: d.nav.someday, Icon: IconStar, badge: 0 },
+    { href: "/world", label: d.nav.world, Icon: IconStar, badge: 0 },
   ];
   const secondary = [
     { href: "/reminders", label: d.nav.reminders, Icon: IconCheck, badge: 0 },
     { href: "/notifications", label: d.nav.notifications, Icon: IconBell, badge: notes },
     { href: "/settings", label: d.nav.settings, Icon: IconSettings, badge: 0 },
   ];
-  const active = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+  const active = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`) || (href === "/world" && path.startsWith("/someday")));
   const pair = app.partner ? `${app.me.display_name} & ${app.partner.display_name}` : app.me.display_name;
 
   return (

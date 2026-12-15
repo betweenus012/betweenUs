@@ -12,7 +12,11 @@ import { MediaError, prepareImage, removeMedia, uploadMedia } from "@/lib/media"
 import { Button, cx, EmptyState, ErrorState, IconButton, Skeleton } from "@/components/ui";
 import { MemberAvatar } from "@/components/avatar";
 import { IconBookmark, IconBookmarkFill, IconImage, IconMore, IconReply, IconSend, IconTrash, IconX } from "@/components/icons";
-import { Lightbox, PrivateImage, VoicePlayer, VoiceRecorder } from "@/components/media";
+import { Lightbox, PrivateImage } from "@/components/media";
+import { VoicePlayer } from "@/components/voice/player";
+import { ChatVoiceButton, UploadProgress } from "@/components/voice/capture";
+import { mediaPath, uploadWithProgress, UploadError } from "@/components/voice/upload";
+import type { RecordedVoice } from "@/components/voice/use-recorder";
 import { useToast } from "@/components/toast";
 import { errorMessage } from "@/lib/errors";
 import { derived } from "@/lib/db";
@@ -29,6 +33,7 @@ export interface Msg {
   body: string | null;
   attachment_path: string | null;
   attachment_duration_ms: number | null;
+  waveform: number[] | null;
   reply_to_id: string | null;
   client_id: string | null;
   created_at: string;
@@ -37,9 +42,9 @@ export interface Msg {
   reply: { id: string; body: string | null; kind: string; sender_id: string | null; deleted_at: string | null } | null;
 }
 
-interface Pending { client_id: string; kind: Msg["kind"]; body: string | null; reply_to_id: string | null; status: "sending" | "failed"; retry: () => void; created_at: string }
+interface Pending { client_id: string; kind: Msg["kind"]; body: string | null; reply_to_id: string | null; status: "sending" | "failed"; retry: () => void; created_at: string; progress?: number | null; waiting?: boolean }
 
-const SELECT = "id, conversation_id, sender_id, kind, body, attachment_path, attachment_duration_ms, reply_to_id, client_id, created_at, deleted_at, reactions:message_reactions(emoji, user_id), reply:reply_to_id(id, body, kind, sender_id, deleted_at)";
+const SELECT = "id, conversation_id, sender_id, kind, body, attachment_path, attachment_duration_ms, waveform, reply_to_id, client_id, created_at, deleted_at, reactions:message_reactions(emoji, user_id), reply:reply_to_id(id, body, kind, sender_id, deleted_at)";
 
 const conversationQuery = queryOptions({
   queryKey: ["messages", "conversation"],
@@ -120,8 +125,11 @@ export function Chat() {
     if (el && atBottom.current) el.scrollTop = el.scrollHeight;
   }, [messages.length, pending.length]);
 
-  async function send(kind: Msg["kind"], body: string | null, file?: Blob, durationMs?: number) {
+  async function send(kind: Msg["kind"], body: string | null, file?: Blob, durationMs?: number, peaks?: number[]) {
     const client_id = crypto.randomUUID();
+    // A voice note keeps one storage path across retries, so retrying never stores it twice.
+    const voicePath = kind === "voice" && file ? mediaPath(app.spaceId, app.userId, "messages", file) : undefined;
+    const patch = (x: Partial<Pending>) => setPending((p) => p.map((q) => (q.client_id === client_id ? { ...q, ...x } : q)));
     const reply_to_id = replyTo?.id ?? null;
     setReplyTo(null);
     atBottom.current = true;
@@ -132,24 +140,28 @@ export function Chat() {
         // A message typed before the conversation has loaded waits for it instead of being dropped.
         const conversation_id = conv.data ?? await qc.ensureQueryData(conversationQuery);
         let attachment_path: string | null = null;
-        if (file) {
+        if (file && kind === "voice") {
+          attachment_path = await uploadWithProgress("voice", app.spaceId, app.userId, "messages", file, {
+            path: voicePath, onProgress: (f) => patch({ progress: f }), onWaiting: (w) => patch({ waiting: w }),
+          });
+        } else if (file) {
           attachment_path = await uploadMedia(kind === "image" ? "images" : "voice", app.spaceId, app.userId, "messages",
             kind === "image" ? await prepareImage(file as File) : file);
         }
         const { error } = await supabaseBrowser().from("messages").insert(derived("messages", {
           conversation_id, sender_id: app.userId, kind, body, attachment_path,
-          attachment_duration_ms: durationMs ?? null, reply_to_id, client_id,
+          attachment_duration_ms: durationMs ?? null, waveform: peaks?.length ? peaks : null, reply_to_id, client_id,
         }));
         if (error && error.code !== "23505") throw error; // 23505: already stored (retry after a lost response)
         await qc.invalidateQueries({ queryKey: ["messages", "list"] });
         setPending((p) => p.filter((x) => x.client_id !== client_id));
       } catch (err) {
-        if (err instanceof MediaError) {
-          toast(err.reason === "too_large" ? d.messages.tooLarge : d.messages.unsupported, "error");
+        if (err instanceof MediaError || (err instanceof UploadError && err.kind === "rejected")) {
+          toast(err instanceof MediaError && err.reason === "too_large" ? d.messages.tooLarge : d.messages.unsupported, "error");
           setPending((p) => p.filter((x) => x.client_id !== client_id));
           return;
         }
-        setPending((p) => p.map((x) => (x.client_id === client_id ? { ...x, status: "failed" } : x)));
+        patch({ status: "failed", progress: null, waiting: false });
       }
     };
     await attempt();
@@ -308,7 +320,7 @@ function Bubble({ m, grouped, saved, onReply, onOpenImage }: {
           {m.kind === "image" && m.attachment_path ? (
             <PrivateImage path={m.attachment_path} alt={d.messages.photo} className="max-h-72 w-auto max-w-full rounded-md" onOpen={onOpenImage} />
           ) : null}
-          {m.kind === "voice" && m.attachment_path ? <VoicePlayer path={m.attachment_path} durationMs={m.attachment_duration_ms} /> : null}
+          {m.kind === "voice" && m.attachment_path ? <VoicePlayer path={m.attachment_path} durationMs={m.attachment_duration_ms} peaks={m.waveform} tone={mine ? "mine" : "panel"} /> : null}
           {m.body ? <p className={cx("whitespace-pre-wrap break-words", m.kind !== "text" && "mt-1.5")}>{m.body}</p> : null}
           <time dateTime={m.created_at} className={cx("tabular mt-1 block text-end text-[10px]", mine ? "text-lilac/80" : "text-muted")}>
             {formatTime(m.created_at, app.me.timezone, locale)}
@@ -357,6 +369,9 @@ function PendingBubble({ p }: { p: Pending }) {
         <p className="whitespace-pre-wrap break-words opacity-70">
           {p.kind === "image" ? d.messages.photo : p.kind === "voice" ? d.messages.voice : p.body}
         </p>
+        {p.kind === "voice" && p.status === "sending" && (p.progress != null || p.waiting) ? (
+          <div className="mt-1.5 w-48"><UploadProgress progress={p.progress ?? null} waiting={p.waiting} /></div>
+        ) : null}
         <span className={cx("block text-[10px]", p.status === "failed" ? "text-danger" : "text-muted")}>
           {p.status === "failed" ? d.messages.failed : d.common.sending}
         </span>
@@ -366,12 +381,13 @@ function PendingBubble({ p }: { p: Pending }) {
 }
 
 function Composer({ onSend, replyTo, onCancelReply, disabled }: {
-  onSend: (kind: Msg["kind"], body: string | null, file?: Blob, durationMs?: number) => Promise<void>;
+  onSend: (kind: Msg["kind"], body: string | null, file?: Blob, durationMs?: number, peaks?: number[]) => Promise<void>;
   replyTo: Msg | null; onCancelReply: () => void; disabled: boolean;
 }) {
   const { d, fmt } = useI18n();
   const nameOf = useNameOf();
   const [text, setText] = useState("");
+  const [recording, setRecording] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -391,7 +407,7 @@ function Composer({ onSend, replyTo, onCancelReply, disabled }: {
   };
 
   return (
-    <div className="border-t rule-soft bg-ink/95 px-3 pb-3 pt-2.5 md:px-10 md:pb-6">
+    <div className="relative border-t rule-soft bg-ink/95 px-3 pb-3 pt-2.5 md:px-10 md:pb-6">
       {replyTo ? (
         <div className="rise mb-2 flex items-center justify-between gap-2 border-s-2 border-lavender ps-3 text-sm">
           <span className="truncate text-muted">
@@ -401,14 +417,16 @@ function Composer({ onSend, replyTo, onCancelReply, disabled }: {
         </div>
       ) : null}
       <div className="flex items-end gap-1 rounded-[var(--radius-xl)] border border-line bg-ink-2 p-1 transition-colors focus-within:border-lavender/70">
-        <IconButton label={d.messages.attach} disabled={disabled} onClick={() => file.current?.click()}><IconImage /></IconButton>
+        {recording ? null : <IconButton label={d.messages.attach} disabled={disabled} onClick={() => file.current?.click()}><IconImage /></IconButton>}
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
           if (f) void onSend("image", text.trim() ? text.trim().slice(0, 4000) : null, f);
           setText("");
         }} />
-        {text ? null : <VoiceRecorder disabled={disabled} onSend={(blob, ms) => onSend("voice", null, blob, ms)} />}
+        {text ? null : <ChatVoiceButton disabled={disabled} onActiveChange={setRecording}
+          onSend={(v: RecordedVoice) => void onSend("voice", null, v.blob, v.durationMs, v.peaks)} />}
+        {recording ? null : <>
         <label htmlFor="composer" className="sr-only">{d.messages.placeholder}</label>
         <textarea id="composer" ref={area} rows={1} value={text} maxLength={4000} placeholder={d.messages.placeholder}
           className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-1 py-2 text-[1rem] text-cream placeholder:text-muted/80 focus:outline-none"
@@ -416,6 +434,7 @@ function Composer({ onSend, replyTo, onCancelReply, disabled }: {
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
         <IconButton label={d.common.send} disabled={disabled || !text.trim()} onClick={submit}
           className={cx("transition-colors", text.trim() ? "bg-lavender text-ink hover:bg-lilac hover:text-ink" : "")}><IconSend /></IconButton>
+        </>}
       </div>
     </div>
   );

@@ -13,7 +13,11 @@ import { MediaError, prepareImage, removeMedia, uploadMedia } from "@/lib/media"
 import { Badge, Button, cx, Field, IconButton, Segmented, Sheet } from "@/components/ui";
 import { MemberAvatar } from "@/components/avatar";
 import { IconBookmark, IconBookmarkFill, IconChat, IconImage, IconTrash, IconX } from "@/components/icons";
-import { Lightbox, PrivateImage, useRecorder, VoicePlayer } from "@/components/media";
+import { Lightbox, PrivateImage } from "@/components/media";
+import { VoicePlayer } from "@/components/voice/player";
+import { UploadProgress, VoiceCapture } from "@/components/voice/capture";
+import { mediaPath, uploadWithProgress, UploadError } from "@/components/voice/upload";
+import type { RecordedVoice } from "@/components/voice/use-recorder";
 import { useToast } from "@/components/toast";
 import { errorMessage } from "@/lib/errors";
 import { REACTIONS } from "@/components/messages/chat";
@@ -34,13 +38,13 @@ export interface UpdateRow {
   mood: Mood | null;
   created_at: string;
   updated_at: string;
-  attachments: { id: string; kind: "image" | "audio"; storage_path: string; duration_ms: number | null; position: number }[];
+  attachments: { id: string; kind: "image" | "audio"; storage_path: string; duration_ms: number | null; position: number; waveform: number[] | null }[];
   reactions: { emoji: string; user_id: string }[];
   comments: { count: number }[];
 }
 
 export const UPDATE_SELECT =
-  "id, author_id, kind, body, mood, created_at, updated_at, attachments:update_attachments(id, kind, storage_path, duration_ms, position), reactions:update_reactions(emoji, user_id), comments:update_comments(count)";
+  "id, author_id, kind, body, mood, created_at, updated_at, attachments:update_attachments(id, kind, storage_path, duration_ms, position, waveform), reactions:update_reactions(emoji, user_id), comments:update_comments(count)";
 
 export function useSavedUpdateIds() {
   const { userId } = useApp();
@@ -142,7 +146,7 @@ export function UpdateCard({ u, saved, detail }: { u: UpdateRow; saved: boolean;
           ))}
         </div>
       ) : null}
-      {audio ? <div className="mt-3"><VoicePlayer path={audio.storage_path} durationMs={audio.duration_ms} /></div> : null}
+      {audio ? <div className="mt-3"><VoicePlayer path={audio.storage_path} durationMs={audio.duration_ms} peaks={audio.waveform} /></div> : null}
 
       <footer className="mt-5 flex flex-wrap items-center gap-1.5">
         {REACTIONS.slice(0, 4).map((e) => {
@@ -186,13 +190,17 @@ export function UpdateComposer({ open, onClose, initialKind = "text" }: { open: 
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const rec = useRecorder();
+  const [voice, setVoice] = useState<RecordedVoice | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  // Keeps the same storage path across "post" retries so a voice note is never stored twice.
+  const voicePath = useRef<{ blob: Blob; path: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   // One object URL per picked photo, released when the selection changes or the sheet closes.
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
-  const reset = () => { setBody(""); setMood(null); setFiles([]); setError(null); rec.reset(); setKind(initialKind); };
+  const reset = () => { setBody(""); setMood(null); setFiles([]); setError(null); setVoice(null); voicePath.current = null; setProgress(null); setKind(initialKind); };
   const close = () => { if (!busy) { reset(); onClose(); } };
 
   async function submit(e: React.FormEvent) {
@@ -202,7 +210,7 @@ export function UpdateComposer({ open, onClose, initialKind = "text" }: { open: 
     if ((kind === "text" || kind === "highlight") && !text) return setError(d.common.required);
     if (kind === "mood" && !mood) return setError(d.updates.moodLabel);
     if (kind === "photo" && !files.length) return setError(d.updates.addPhotos);
-    if (kind === "voice" && !rec.blob) return setError(d.messages.record);
+    if (kind === "voice" && !voice) return setError(d.voice.needRecording);
     setBusy(true);
     const sb = supabaseBrowser();
     const uploaded: { bucket: "images" | "voice"; path: string }[] = [];
@@ -211,7 +219,14 @@ export function UpdateComposer({ open, onClose, initialKind = "text" }: { open: 
       if (kind === "photo") {
         for (const f of files) uploaded.push({ bucket: "images", path: await uploadMedia("images", app.spaceId, app.userId, "updates", await prepareImage(f)) });
       }
-      if (kind === "voice" && rec.blob) uploaded.push({ bucket: "voice", path: await uploadMedia("voice", app.spaceId, app.userId, "updates", rec.blob) });
+      if (voice && kind !== "mood") {
+        if (voicePath.current?.blob !== voice.blob) voicePath.current = { blob: voice.blob, path: mediaPath(app.spaceId, app.userId, "updates", voice.blob) };
+        const path = await uploadWithProgress("voice", app.spaceId, app.userId, "updates", voice.blob, {
+          path: voicePath.current.path, onProgress: setProgress, onWaiting: setWaiting,
+        });
+        setProgress(null);
+        uploaded.push({ bucket: "voice", path });
+      }
       const { data, error } = await sb.from("life_updates").insert({
         space_id: app.spaceId, author_id: app.userId, kind, body: text ? text.slice(0, 5000) : null, mood: kind === "mood" ? mood : null,
       }).select("id").single();
@@ -220,7 +235,8 @@ export function UpdateComposer({ open, onClose, initialKind = "text" }: { open: 
       if (uploaded.length) {
         const { error: aErr } = await sb.from("update_attachments").insert(uploaded.map((u, i) => derived("update_attachments", {
           update_id: data.id, uploader_id: app.userId, kind: u.bucket === "images" ? "image" : "audio",
-          storage_path: u.path, position: i, duration_ms: u.bucket === "voice" ? rec.durationMs : null,
+          storage_path: u.path, position: i, duration_ms: u.bucket === "voice" ? Math.round(voice!.durationMs) : null,
+          waveform: u.bucket === "voice" && voice!.peaks.length ? voice!.peaks : null,
         })));
         if (aErr) throw aErr;
       }
@@ -232,7 +248,10 @@ export function UpdateComposer({ open, onClose, initialKind = "text" }: { open: 
       if (updateId) await sb.from("life_updates").delete().eq("id", updateId);
       await Promise.all(uploaded.map((u) => removeMedia(u.bucket, u.path)));
       setBusy(false);
-      if (err instanceof MediaError) setError(err.reason === "too_large" ? d.messages.tooLarge : d.messages.unsupported);
+      setProgress(null);
+      setWaiting(false);
+      if (err instanceof UploadError) setError(err.kind === "offline" ? d.voice.waitingOnline : d.voice.uploadFailed);
+      else if (err instanceof MediaError) setError(err.reason === "too_large" ? d.messages.tooLarge : d.messages.unsupported);
       else { setError(errorMessage(err, d)); toast(errorMessage(err, d), "error"); }
     }
   }
@@ -282,18 +301,11 @@ export function UpdateComposer({ open, onClose, initialKind = "text" }: { open: 
             }} />
           </div>
         ) : null}
-        {kind === "voice" ? (
-          <div className="rounded-md border border-line p-3">
-            {rec.state === "recording" ? (
-              <div className="flex items-center justify-between"><span role="status" className="text-sm text-muted">● {rec.seconds}s</span>
-                <Button size="sm" variant="secondary" onClick={rec.stop}>{d.messages.stop}</Button></div>
-            ) : rec.blob ? (
-              <div className="flex items-center justify-between"><span className="text-sm">{d.messages.voice} · {rec.seconds}s</span>
-                <Button size="sm" variant="ghost" onClick={rec.reset}>{d.messages.discard}</Button></div>
-            ) : (
-              <Button size="sm" variant="secondary" onClick={rec.start}>{d.messages.record}</Button>
-            )}
-            {rec.state === "denied" || rec.state === "unsupported" ? <p role="alert" className="mt-2 text-sm text-danger">{d.messages.micDenied}</p> : null}
+        {kind !== "mood" ? (
+          <div className="space-y-2">
+            <VoiceCapture value={voice} onChange={setVoice} compact={kind !== "voice"}
+              label={kind === "voice" ? d.voice.record : d.voice.addVoice} />
+            <UploadProgress progress={progress} waiting={waiting} />
           </div>
         ) : null}
         <Field label={kind === "highlight" ? d.updates.kinds.highlight : d.updates.kinds.text} htmlFor="update-body"

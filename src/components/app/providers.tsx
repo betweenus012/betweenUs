@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/toast";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { AppStateProvider, type AppState } from "./context";
 import { useI18n } from "@/lib/i18n/provider";
+import { CelebrationProvider } from "@/components/world/celebrate";
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const [client] = useState(() => new QueryClient({
@@ -30,6 +31,16 @@ const TABLE_KEYS: Record<string, string[][]> = {
   shared_plans: [["plans"]],
   availability: [["availability"], ["home"]],
   friendship_members: [["members"]],
+  adventures: [["adventures"], ["world"]],
+  adventure_options: [["adventure"]],
+  adventure_votes: [["adventure"]],
+  adventure_checklist: [["adventure"]],
+  adventure_notes: [["adventure"]],
+  moments: [["moments"], ["world"], ["game"]],
+  memories: [["memories"]],
+  space_prompts: [["daily"], ["weekly"]],
+  point_events: [["game"]],
+  activity_days: [["game"]],
 };
 
 function RealtimeBridge({ spaceId, userId }: { spaceId: string; userId: string }) {
@@ -101,7 +112,7 @@ export function AppProviders({ state, children }: { state: AppState; children: R
     <AppStateProvider value={state}>
       <RealtimeBridge spaceId={state.spaceId} userId={state.userId} />
       <OnlineBanner />
-      {children}
+      <CelebrationProvider>{children}</CelebrationProvider>
     </AppStateProvider>
   );
 }

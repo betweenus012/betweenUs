@@ -86,6 +86,30 @@ export function pushText(n: Claimed): { title: string; body: string } {
     }
     case "member_joined":
       return { title: ar ? `${who} في مساحتكما الآن` : `${who} joined your space`, body: "" };
+    case "adventure": {
+      const verbs = ar
+        ? { proposed: "اقترح مغامرة", accept: "وافق على", request_changes: "اقترح تعديلات على", decline: "اعتذر عن", scheduled: "أضاف إلى تقويمكما", cancelled: "ألغى", note: "ترك ملاحظة على" }
+        : { proposed: "proposed an adventure", accept: "said yes to", request_changes: "suggested changes to", decline: "passed on", scheduled: "put on your calendar", cancelled: "cancelled", note: "left a note on" };
+      const verb = verbs[event as keyof typeof verbs] ?? verbs.proposed;
+      return { title: ar ? `${who}: ${verb}` : `${who} ${verb}`, body: event === "note" && preview ? `${title} · ${preview}` : title };
+    }
+    case "letter":
+      return d.own
+        ? { title: ar ? "رسالتكما للمستقبل فُتحت ✦" : "Your letter to both of you just unlocked ✦", body: "" }
+        : { title: ar ? "رسالة فُتحت لك الآن ✦" : "A letter just unlocked for you ✦", body: "" };
+    case "moment": {
+      const kind = str(d.kind);
+      const t = kind === "song" ? (ar ? `${who} شارك أغنية` : `${who} shared a song`)
+        : kind === "photo" ? (ar ? `${who}: ذكّرني هذا بك` : `${who}: this reminded me of you`)
+        : (ar ? `${who} شارك لحظة صغيرة` : `${who} shared a little moment`);
+      return { title: t, body: preview };
+    }
+    case "celebration":
+      if (event === "streak") {
+        const n = typeof d.days === "number" ? d.days : 0;
+        return { title: ar ? `${n} يومًا متتاليًا معًا ✦` : `${n}-day streak together ✦`, body: ar ? "استمرا بهدوء، بلا ضغط." : "Keep going, gently." };
+      }
+      return { title: ar ? `أكملتما «${title}» معًا ✦` : `You completed “${title}” together ✦`, body: "" };
     default:
       return { title: "Between Us", body: "" };
   }

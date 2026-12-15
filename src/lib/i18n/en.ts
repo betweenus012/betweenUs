@@ -1,3 +1,5 @@
+import { worldEn } from "./world-en";
+
 // English copy. The shape of this object is the contract the Arabic copy must match.
 // Tone: warm, calm, never guilt-inducing. No streaks, no "you haven't…".
 export const en = {
@@ -11,6 +13,7 @@ export const en = {
     messages: "Messages",
     updates: "Updates",
     someday: "Someday",
+    world: "Our World",
     reminders: "Don't Forget",
     notifications: "Notifications",
     settings: "Settings",
@@ -505,6 +508,15 @@ export const en = {
       weekly_prompt: "Your weekly catch-up is open",
       connection_status: "{name}: {status}",
       member_joined: "{name} joined your space",
+      adventure: "{name}: {title}",
+      adventureEvents: { proposed: "proposed an adventure", accept: "said yes to", request_changes: "suggested changes to", decline: "passed on", scheduled: "put on your calendar", cancelled: "cancelled", note: "left a note on" },
+      letter: "A letter just unlocked for you ✦",
+      letterBoth: "Your letter to both of you just unlocked ✦",
+      moment: "{name} shared a little moment",
+      momentSong: "{name} shared a song",
+      momentPhoto: "{name}: this reminded me of you",
+      celebrationStreak: "{n}-day streak together ✦",
+      celebrationAdventure: "You completed “{title}” together ✦",
     },
   },
   settings: {
@@ -534,6 +546,8 @@ export const en = {
     nPlans: "Plans and invitations",
     nCatchups: "Weekly catch-ups",
     nStatus: "Status changes",
+    nLittleWorld: "Adventures, letters and little moments",
+    nPlay: "Streak celebrations",
     push: "Push notifications on this device",
     pushOn: "On",
     pushOff: "Off",
@@ -560,6 +574,7 @@ export const en = {
     notFoundBody: "This page doesn't exist or isn't available to you.",
     home: "Go home",
   },
+  ...worldEn,
   offline: {
     title: "You're offline",
     body: "Between Us needs a connection to sync. We'll be here when you're back.",

@@ -195,3 +195,32 @@ input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(.8) sepia(.2) hue-rotate(200deg); opacity: .7; }
 
 dialog::backdrop { background: color-mix(in oklab, var(--color-ink) 78%, transparent); backdrop-filter: blur(3px); }
+
+/* Voice: the live waveform breathes a little while recording. */
+@keyframes wave-live { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.82); } }
+.wave-live { animation: wave-live 1.2s ease-in-out infinite; transform-origin: center; }
+.wave-live:nth-child(3n) { animation-delay: .2s; }
+.wave-live:nth-child(3n+1) { animation-delay: .45s; }
+
+/* Celebrations: a burst of stars that fades out. */
+@keyframes burst { 0% { opacity: 0; transform: translate(0, 0) scale(.3) rotate(0deg); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(1) rotate(var(--br)); } }
+.burst-star { position: absolute; left: 50%; top: 50%; animation: burst 1.4s var(--ease-out) both; }
+@keyframes glow-in { 0% { opacity: 0; transform: scale(.92); } 100% { opacity: 1; transform: none; } }
+.glow-in { animation: glow-in .6s var(--ease-out) both; }
+
+/* Surprise envelope. */
+@keyframes flap { 0% { transform: rotateX(0); } 100% { transform: rotateX(180deg); } }
+.envelope-flap { transform-origin: top; transition: transform .7s var(--ease-out); }
+.envelope-open .envelope-flap { transform: rotateX(180deg); }
+@keyframes card-rise { 0% { transform: translateY(40%); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+.card-rise { animation: card-rise .8s .35s var(--ease-out) both; }
+
+/* Scrapbook pages: a slightly lifted, tilted card. */
+.scrap { box-shadow: 0 10px 30px rgba(0,0,0,.25), 0 1px 0 rgba(255,255,255,.06) inset; }
+.scrap:nth-child(odd) { transform: rotate(-.6deg); }
+.scrap:nth-child(even) { transform: rotate(.5deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-live, .burst-star, .card-rise, .glow-in { animation: none !important; }
+  .envelope-flap { transition: none; }
+}

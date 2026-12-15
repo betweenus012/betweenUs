@@ -251,7 +251,7 @@ function SpaceSection() {
 
 type Prefs = {
   messages: boolean; life_updates: boolean; comments: boolean; reminders: boolean; plan_invitations: boolean; weekly_catchups: boolean;
-  connection_status: boolean; push_enabled: boolean; quiet_hours_enabled: boolean; quiet_start: string; quiet_end: string; timezone: string;
+  little_world: boolean; play: boolean; connection_status: boolean; push_enabled: boolean; quiet_hours_enabled: boolean; quiet_start: string; quiet_end: string; timezone: string;
 };
 
 function NotificationSection() {
@@ -266,7 +266,7 @@ function NotificationSection() {
     queryKey: ["prefs"],
     queryFn: async () => {
       const { data, error } = await supabaseBrowser().from("notification_preferences")
-        .select("messages, life_updates, comments, reminders, plan_invitations, weekly_catchups, connection_status, push_enabled, quiet_hours_enabled, quiet_start, quiet_end, timezone")
+        .select("messages, life_updates, comments, reminders, plan_invitations, weekly_catchups, little_world, play, connection_status, push_enabled, quiet_hours_enabled, quiet_start, quiet_end, timezone")
         .eq("user_id", app.userId).single();
       if (error) throw error;
       return data as Prefs;
@@ -285,7 +285,7 @@ function NotificationSection() {
   const toggles: [keyof Prefs, string][] = [
     ["messages", d.settings.nMessages], ["life_updates", d.settings.nLifeUpdates], ["comments", d.settings.nComments],
     ["reminders", d.settings.nReminders], ["plan_invitations", d.settings.nPlans], ["weekly_catchups", d.settings.nCatchups],
-    ["connection_status", d.settings.nStatus],
+    ["little_world", d.settings.nLittleWorld], ["play", d.settings.nPlay], ["connection_status", d.settings.nStatus],
   ];
   return (
     <Section title={d.settings.notifications}>

@@ -16,6 +16,9 @@ import { derived } from "@/lib/db";
 import { useToast } from "@/components/toast";
 import { errorMessage } from "@/lib/errors";
 import { useNow } from "@/lib/use-now";
+import { VoicePlayer } from "@/components/voice/player";
+import { UploadProgress, useClipUpload, VoiceCapture } from "@/components/voice/capture";
+import type { RecordedVoice } from "@/components/voice/use-recorder";
 
 const PAGE = 15;
 
@@ -79,6 +82,8 @@ export function UpdateDetail({ id }: { id: string }) {
   const nameOf = useNameOf();
   const saved = useSavedUpdateIds();
   const [text, setText] = useState("");
+  const [voice, setVoice] = useState<RecordedVoice | null>(null);
+  const clip = useClipUpload("comments");
   const u = useQuery({
     queryKey: ["updates", "one", id],
     queryFn: async () => {
@@ -90,18 +95,19 @@ export function UpdateDetail({ id }: { id: string }) {
   const comments = useQuery({
     queryKey: ["comments", id],
     queryFn: async () => {
-      const { data, error } = await supabaseBrowser().from("update_comments").select("id, author_id, body, created_at")
+      const { data, error } = await supabaseBrowser().from("update_comments").select("id, author_id, body, created_at, voice:voice_clips(id, storage_path, duration_ms, peaks)")
         .eq("update_id", id).order("created_at");
       if (error) throw error;
       return data;
     },
   });
   const add = useMutation({
-    mutationFn: async (body: string) => {
-      const { error } = await supabaseBrowser().from("update_comments").insert(derived("update_comments", { update_id: id, author_id: app.userId, body }));
+    mutationFn: async ({ body, rec }: { body: string | null; rec: RecordedVoice | null }) => {
+      const saved = rec ? await clip.upload(rec) : null;
+      const { error } = await supabaseBrowser().from("update_comments").insert(derived("update_comments", { update_id: id, author_id: app.userId, body, voice_clip_id: saved?.id ?? null }));
       if (error) throw error;
     },
-    onSuccess: () => { setText(""); void qc.invalidateQueries({ queryKey: ["comments", id] }); void qc.invalidateQueries({ queryKey: ["updates"] }); },
+    onSuccess: () => { setText(""); setVoice(null); void qc.invalidateQueries({ queryKey: ["comments", id] }); void qc.invalidateQueries({ queryKey: ["updates"] }); },
     onError: (e) => toast(errorMessage(e, d), "error"),
   });
   const del = useMutation({
@@ -130,7 +136,8 @@ export function UpdateDetail({ id }: { id: string }) {
                 <MemberAvatar id={c.author_id} size={28} />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted"><span className="font-semibold text-lilac">{nameOf(c.author_id, d.common.you)}</span> · {formatRelative(c.created_at, now, locale)}</p>
-                  <p className="whitespace-pre-wrap break-words">{c.body}</p>
+                  {c.body ? <p className="whitespace-pre-wrap break-words">{c.body}</p> : null}
+                  {c.voice ? <VoicePlayer className="mt-1.5" path={c.voice.storage_path} durationMs={c.voice.duration_ms} peaks={c.voice.peaks} /> : null}
                 </div>
                 {c.author_id === app.userId ? (
                   <IconButton label={d.common.delete} className="size-8 md:opacity-0 md:group-hover:opacity-100" onClick={() => { if (confirm(d.common.confirmDelete)) del.mutate(c.id); }}>
@@ -141,10 +148,14 @@ export function UpdateDetail({ id }: { id: string }) {
             ))}
           </ul>
         )}
-        <form className="mt-5 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) add.mutate(text.trim().slice(0, 2000)); }}>
-          <label htmlFor="comment" className="sr-only">{d.updates.commentPlaceholder}</label>
-          <input id="comment" className="field" maxLength={2000} placeholder={d.updates.commentPlaceholder} value={text} onChange={(e) => setText(e.target.value)} />
-          <Button type="submit" variant="secondary" loading={add.isPending} disabled={!text.trim()}>{d.updates.comment}</Button>
+        <form className="mt-5 space-y-2.5" onSubmit={(e) => { e.preventDefault(); if (text.trim() || voice) add.mutate({ body: text.trim() ? text.trim().slice(0, 2000) : null, rec: voice }); }}>
+          <div className="flex gap-2">
+            <label htmlFor="comment" className="sr-only">{d.updates.commentPlaceholder}</label>
+            <input id="comment" className="field" maxLength={2000} placeholder={d.updates.commentPlaceholder} value={text} onChange={(e) => setText(e.target.value)} />
+            <Button type="submit" variant="secondary" loading={add.isPending} disabled={!text.trim() && !voice}>{d.updates.comment}</Button>
+          </div>
+          <VoiceCapture value={voice} onChange={setVoice} compact label={d.voice.addVoice} />
+          <UploadProgress progress={clip.progress} waiting={clip.waiting} failed={clip.failed} />
         </form>
       </section>
     </>

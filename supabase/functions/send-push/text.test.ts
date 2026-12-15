@@ -35,3 +35,15 @@ Deno.test("status and invitations", () => {
   assertEquals(pushText({ ...base, type: "plan_invitation", data: { kind: "call", title: "Catch up" } }).title,
     "Bea invited you to a call");
 });
+
+Deno.test("little world and celebrations", () => {
+  assertEquals(pushText({ ...base, type: "adventure", data: { event: "proposed", title: "Stargazing" } }),
+    { title: "Bea proposed an adventure", body: "Stargazing" });
+  assertEquals(pushText({ ...base, type: "adventure", data: { event: "note", title: "Picnic", preview: "bring dates" } }).body,
+    "Picnic · bring dates");
+  assertEquals(pushText({ ...base, type: "letter", data: { event: "unlocked" } }).title, "A letter just unlocked for you ✦");
+  assertEquals(pushText({ ...base, type: "moment", data: { kind: "song", preview: "" } }).title, "Bea shared a song");
+  assertEquals(pushText({ ...base, type: "celebration", data: { event: "streak", days: 7 } }).title, "7-day streak together ✦");
+  assertEquals(pushText({ ...base, locale: "ar", type: "celebration", data: { event: "adventure_completed", title: "نزهة" } }).title,
+    "أكملتما «نزهة» معًا ✦");
+});

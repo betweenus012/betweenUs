@@ -1,4 +1,5 @@
 import type { Dictionary } from "./en";
+import { worldAr } from "./world-ar";
 
 // العربية — صياغة هادئة ودافئة، بلا لوم أو ضغط.
 export const ar: Dictionary = {
@@ -12,6 +13,7 @@ export const ar: Dictionary = {
     messages: "الرسائل",
     updates: "التحديثات",
     someday: "يومًا ما",
+    world: "عالمنا",
     reminders: "لا تنسَ",
     notifications: "الإشعارات",
     settings: "الإعدادات",
@@ -506,6 +508,15 @@ export const ar: Dictionary = {
       weekly_prompt: "لقاء الأسبوع متاح الآن",
       connection_status: "{name}: {status}",
       member_joined: "{name} في مساحتكما الآن",
+      adventure: "{name}: {title}",
+      adventureEvents: { proposed: "اقترح مغامرة", accept: "وافق على", request_changes: "اقترح تعديلات على", decline: "اعتذر عن", scheduled: "أضاف إلى تقويمكما", cancelled: "ألغى", note: "ترك ملاحظة على" },
+      letter: "فُتحت لك رسالة للتو ✦",
+      letterBoth: "فُتحت رسالتك لكليكما للتو ✦",
+      moment: "شارك {name} لحظة صغيرة",
+      momentSong: "شارك {name} أغنية",
+      momentPhoto: "{name}: هذا ذكّرني بك",
+      celebrationStreak: "سلسلة {n} يوم معًا ✦",
+      celebrationAdventure: "أنجزتما «{title}» معًا ✦",
     },
   },
   settings: {
@@ -535,6 +546,8 @@ export const ar: Dictionary = {
     nPlans: "الخطط والدعوات",
     nCatchups: "لقاءات الأسبوع",
     nStatus: "تغيّر الحالة",
+    nLittleWorld: "المغامرات والرسائل واللحظات الصغيرة",
+    nPlay: "احتفالات السلسلة",
     push: "الإشعارات الفورية على هذا الجهاز",
     pushOn: "مفعّلة",
     pushOff: "متوقفة",
@@ -561,6 +574,7 @@ export const ar: Dictionary = {
     notFoundBody: "هذه الصفحة غير موجودة أو غير متاحة لك.",
     home: "الرئيسية",
   },
+  ...worldAr,
   offline: {
     title: "أنت غير متصل",
     body: "يحتاج «بيننا» إلى اتصال للمزامنة. سنكون هنا عند عودتك.",
