@@ -2,7 +2,7 @@
 // Every piece here is decoration — always aria-hidden, never carries meaning on its own,
 // and stays far quieter than the text around it. Motion is slow and stops for
 // prefers-reduced-motion (see .twinkle / .drift in globals.css).
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -164,44 +164,47 @@ export function StarRule({ children, className }: { children?: React.ReactNode; 
  * sprinkle of colourful sparkles and hearts. Purely decorative.
  */
 export function LittleWorld({ className }: { className?: string }) {
+  // Unique gradient ids: the same illustration can be on the page twice (one copy hidden).
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const id = (n: string) => `lw-${n}-${uid}`;
   const heart = "M0 2.2C-1.6.6-4 1.3-4 3.4-4 5.6-1.4 7.4 0 8.6 1.4 7.4 4 5.6 4 3.4 4 1.3 1.6.6 0 2.2Z";
   return (
     <svg viewBox="0 0 260 220" aria-hidden focusable="false" className={cx("h-auto w-64", className)}>
       <defs>
-        <radialGradient id="lw-planet" cx="35%" cy="30%" r="75%">
-          <stop offset="0" stopColor="#bff3dc" /><stop offset=".55" stopColor="#7fd6c0" /><stop offset="1" stopColor="#5a9ee8" />
+        <radialGradient id={id("planet")} cx="35%" cy="30%" r="75%">
+          <stop offset="0" stopColor="#a8f0d8" /><stop offset=".5" stopColor="#4fb8d8" /><stop offset="1" stopColor="#4b3fb8" />
         </radialGradient>
-        <radialGradient id="lw-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#ffd25e" stopOpacity=".45" /><stop offset="1" stopColor="#ffd25e" stopOpacity="0" />
+        <radialGradient id={id("glow")} cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="#9b6bff" stopOpacity=".45" /><stop offset="1" stopColor="#9b6bff" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id="lw-roof" x1="0" x2="1"><stop offset="0" stopColor="#ff7eb3" /><stop offset="1" stopColor="#c42f66" /></linearGradient>
+        <linearGradient id={id("roof")} x1="0" x2="1"><stop offset="0" stopColor="#ff7eb3" /><stop offset="1" stopColor="#c42f66" /></linearGradient>
       </defs>
-      <circle cx="130" cy="140" r="96" fill="url(#lw-glow)" />
+      <circle cx="130" cy="140" r="96" fill={`url(#${id("glow")})`} />
       {/* orbit with a little moon */}
       <g className="orbit" style={{ transformOrigin: "130px 142px" }}>
         <ellipse cx="130" cy="142" rx="104" ry="30" fill="none" stroke="#b89bff" strokeWidth="1.4" strokeDasharray="2 6" strokeLinecap="round" opacity=".8" />
         <path d="M232 136a9 9 0 1 0 2 12 7 7 0 0 1-2-12z" fill="#ffbe3d" />
       </g>
       {/* the planet */}
-      <circle cx="130" cy="150" r="62" fill="url(#lw-planet)" />
+      <circle cx="130" cy="150" r="62" fill={`url(#${id("planet")})`} />
       <path d="M86 168c14 6 30 4 44-2s30-6 42 2" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeLinecap="round" />
       <circle cx="104" cy="182" r="5" fill="#fff" opacity=".35" /><circle cx="160" cy="176" r="3.5" fill="#fff" opacity=".35" />
       {/* flowers */}
       <g fill="#ff7eb3"><circle cx="98" cy="96" r="3" /><circle cx="168" cy="99" r="3" /></g>
       <g fill="#ffd25e"><circle cx="98" cy="96" r="1.2" /><circle cx="168" cy="99" r="1.2" /></g>
       {/* the little house */}
-      <rect x="138" y="72" width="26" height="22" rx="2" fill="#fff6ee" stroke="#7a4536" strokeWidth="1.2" />
-      <path d="M134 74l17-15 17 15z" fill="url(#lw-roof)" stroke="#7a4536" strokeWidth="1.2" strokeLinejoin="round" />
+      <rect x="138" y="72" width="26" height="22" rx="2" fill="#ffe9f3" stroke="#3b2a6a" strokeWidth="1.2" />
+      <path d="M134 74l17-15 17 15z" fill={`url(#${id("roof")})`} stroke="#3b2a6a" strokeWidth="1.2" strokeLinejoin="round" />
       <path d={heart} transform="translate(151 77) scale(1.05)" fill="#c42f66" />
       {/* the two of you, holding hands */}
       <g className="float" style={{ animationDuration: "7s" }}>
-        <path d="M108 78 Q116 84 124 78" fill="none" stroke="#2a1736" strokeWidth="2" strokeLinecap="round" />
-        <path d="M96 92 q6-22 12-22 q6 0 12 22z" fill="#ff7eb3" />
+        <path d="M108 78 Q116 84 124 78" fill="none" stroke="#f6f1ff" strokeWidth="2" strokeLinecap="round" />
+        <path d="M96 92 q6-22 12-22 q6 0 12 22z" fill="#ff6fb5" />
         <circle cx="108" cy="62" r="8" fill="#ffd9c2" stroke="#2a1736" strokeWidth="1.2" />
-        <path d="M100 60 q8-12 16 0 q-8-4-16 0z" fill="#2a1736" />
-        <path d="M112 92 q6-22 12-22 q6 0 12 22z" fill="#7048d0" />
+        <path d="M100 60 q8-12 16 0 q-8-4-16 0z" fill="#ff8fc4" />
+        <path d="M112 92 q6-22 12-22 q6 0 12 22z" fill="#9b6bff" />
         <circle cx="124" cy="62" r="8" fill="#f0c3a0" stroke="#2a1736" strokeWidth="1.2" />
-        <path d="M116 59 q8-10 16 1 q-3-6-16-1z" fill="#2a1736" />
+        <path d="M116 59 q8-10 16 1 q-3-6-16-1z" fill="#b7a3ff" />
         <circle cx="105.5" cy="63" r=".9" fill="#2a1736" /><circle cx="110.5" cy="63" r=".9" fill="#2a1736" />
         <circle cx="121.5" cy="63" r=".9" fill="#2a1736" /><circle cx="126.5" cy="63" r=".9" fill="#2a1736" />
       </g>

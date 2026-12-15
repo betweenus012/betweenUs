@@ -1,7 +1,7 @@
 "use client";
 import { Constellation } from "@/components/celestial";
-// Core UI primitives — "a little world for two": type and space carry the hierarchy,
-// white cards hold things, and colour (violet → magenta → rose) marks what you can do.
+// Core UI primitives — "a private universe for two": type and space carry the hierarchy,
+// lit panels hold things, and colour (lavender → pink → electric blue) marks what you can do.
 import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { IconRefresh, IconX } from "./icons";
@@ -277,7 +277,7 @@ export function Sheet({ open, onClose, title, children, footer }: {
       aria-labelledby={titleId}
       className="m-0 mt-auto w-full max-w-none bg-transparent p-0 text-cream sm:m-auto sm:max-w-lg">
       {open ? (
-        <div className="sheet-up flex max-h-[92dvh] flex-col rounded-t-[var(--radius-xl)] border border-b-0 border-line bg-panel shadow-[0_-20px_60px_rgba(90,40,90,.18)] sm:rounded-[var(--radius-xl)] sm:border-b">
+        <div className="sheet-up flex max-h-[92dvh] flex-col rounded-t-[var(--radius-xl)] border border-b-0 border-line bg-panel shadow-[0_-20px_60px_rgba(0,0,0,.5)] sm:rounded-[var(--radius-xl)] sm:border-b">
           <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="flex items-center justify-between gap-3 px-6 pb-2 pt-3 sm:pt-5">
             <h2 id={titleId} className="display text-[1.75rem]">{title}</h2>
@@ -293,8 +293,8 @@ export function Sheet({ open, onClose, title, children, footer }: {
 
 // Each person gets their own little sky, chosen from their name so it never changes.
 const AVATAR_SKIES = [
-  "linear-gradient(135deg, #ff8fbf, #e0457f)", "linear-gradient(135deg, #b89bff, #7048d0)",
-  "linear-gradient(135deg, #7fc8ff, #2f6fd6)", "linear-gradient(135deg, #ffc46b, #e0704a)", "linear-gradient(135deg, #6fe0b8, #1f8f6a)",
+  "linear-gradient(135deg, #ff6fb5, #a33a8a)", "linear-gradient(135deg, #9b6bff, #4b2fa8)",
+  "linear-gradient(135deg, #4d8dff, #23408f)", "linear-gradient(135deg, #e07a4a, #8f3a5a)", "linear-gradient(135deg, #2fb88a, #1d5a6f)",
 ];
 function hashName(n: string) { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 
@@ -302,9 +302,9 @@ export function Avatar({ name, url, size = 36, className }: { name: string; url?
   const initials = name.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase() || "·";
   return url ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt="" width={size} height={size} className={cx("shrink-0 rounded-full object-cover ring-2 ring-white", className)} style={{ width: size, height: size }} />
+    <img src={url} alt="" width={size} height={size} className={cx("shrink-0 rounded-full object-cover ring-2 ring-ink", className)} style={{ width: size, height: size }} />
   ) : (
-    <span aria-hidden className={cx("serif inline-grid shrink-0 place-items-center rounded-full font-semibold text-white ring-2 ring-white shadow-[var(--shadow-soft)]", className)}
+    <span aria-hidden className={cx("serif inline-grid shrink-0 place-items-center rounded-full font-semibold text-white ring-2 ring-ink shadow-[var(--shadow-soft)]", className)}
       style={{ width: size, height: size, fontSize: size * 0.42, background: AVATAR_SKIES[hashName(name) % AVATAR_SKIES.length] }}>{initials}</span>
   );
 }

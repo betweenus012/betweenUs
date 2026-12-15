@@ -11,8 +11,8 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   return (
     <div className="mx-auto grid min-h-dvh max-w-6xl md:grid-cols-[1.05fr_1fr]">
-      <aside className="relative m-4 hidden flex-col justify-between overflow-hidden rounded-[28px] px-12 py-12 md:flex"
-        style={{ background: "radial-gradient(90% 70% at 0% 0%, color-mix(in oklab, var(--color-peach) 45%, white), transparent 60%), radial-gradient(80% 70% at 100% 20%, color-mix(in oklab, var(--color-bloom) 45%, white), transparent 60%), radial-gradient(90% 60% at 50% 100%, color-mix(in oklab, var(--color-mint) 35%, white), transparent 65%), #fff" }}>
+      <aside className="relative m-4 hidden border border-line-soft shadow-[var(--shadow-lift)] flex-col justify-between overflow-hidden rounded-[28px] px-12 py-12 md:flex"
+        style={{ background: "radial-gradient(80% 60% at 0% 0%, color-mix(in oklab, var(--color-electric) 30%, transparent), transparent 60%), radial-gradient(80% 70% at 100% 15%, color-mix(in oklab, var(--color-bloom) 42%, transparent), transparent 60%), radial-gradient(90% 60% at 50% 105%, color-mix(in oklab, var(--color-pink) 26%, transparent), transparent 65%), var(--color-panel)" }}>
         <StarField seed={3} count={16} />
         <span className="relative flex items-center gap-3"><Mark size={36} /><span className="display text-[1.7rem]">{d.app.name}</span></span>
         <div className="rise relative">

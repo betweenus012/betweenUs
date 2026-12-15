@@ -1,15 +1,15 @@
 "use client";
-// Visual covers for adventures: a bright two-colour sky, scattered sparkles and a hairline glyph.
+// Visual covers for adventures: a midnight sky lit by one vivid colour, sparkles and a hairline glyph.
 import { useMemo } from "react";
 import type { Cover } from "@/lib/world/catalog";
 import { cx } from "@/components/ui";
 import { Moon, SPARKLE_PATH } from "@/components/celestial";
 
 const PALETTE: Record<Cover, [string, string]> = {
-  stars: ["#6c4ad6", "#ff8fc2"], moon: ["#4b3fb8", "#b89bff"], picnic: ["#2fae86", "#ffd25e"], cafe: ["#d9734e", "#ffc59a"],
-  film: ["#7a3fc9", "#ff7eb3"], books: ["#3a62c9", "#9fd0ff"], art: ["#e0457f", "#ffb36b"], music: ["#5a3fd8", "#5fd3c0"],
-  city: ["#3546b8", "#ff9fb8"], sea: ["#1f7fc4", "#6fe0d0"], desert: ["#e0704a", "#ffd486"], kitchen: ["#c9506b", "#ffc78a"],
-  game: ["#4a52e0", "#7fe0a8"], letter: ["#b0408f", "#ffc2d6"], road: ["#3d7ad6", "#ffd25e"], camera: ["#8a44c9", "#ffa6c9"],
+  stars: ["#1a1550", "#7a4fe0"], moon: ["#141a4f", "#5b6cff"], picnic: ["#123a4a", "#2fb88a"], cafe: ["#2a1840", "#e07a4a"],
+  film: ["#1b1450", "#d6409f"], books: ["#121d4f", "#4d8dff"], art: ["#2b1450", "#ff6fb5"], music: ["#1a1556", "#9b6bff"],
+  city: ["#0f1a48", "#ff8fc4"], sea: ["#0d2450", "#3fc5e0"], desert: ["#2b1640", "#ffab7a"], kitchen: ["#2a1440", "#ff8f9f"],
+  game: ["#141a58", "#5fe3b5"], letter: ["#2a1250", "#ffa3d1"], road: ["#101e50", "#ffd25e"], camera: ["#22155a", "#b7a3ff"],
 };
 
 // 24×24 hairline glyphs.
@@ -59,7 +59,7 @@ export function AdventureCover({ cover, seed, className, size = "md" }: { cover:
         className={cx("absolute bottom-3 start-4 opacity-90", size === "lg" ? "size-14" : size === "sm" ? "size-7" : "size-10")}>
         <path d={GLYPH[key]} />
       </svg>
-      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/15 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink/40 to-transparent" />
     </div>
   );
 }

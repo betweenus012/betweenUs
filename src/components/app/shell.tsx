@@ -12,7 +12,7 @@ import { useUnreadMessages, useUnreadNotifications } from "@/lib/queries";
 function Dot({ n, className }: { n: number; className?: string }) {
   if (!n) return null;
   return (
-    <span className={cx("pop absolute -end-2 -top-1.5 min-w-[1.05rem] rounded-full bg-rose px-1 text-center text-[10px] font-bold leading-[1.05rem] text-white ring-2 ring-white", className)}>
+    <span className={cx("pop absolute -end-2 -top-1.5 min-w-[1.05rem] rounded-full bg-rose px-1 text-center text-[10px] font-bold leading-[1.05rem] text-ink ring-2 ring-ink", className)}>
       {n > 99 ? "99+" : n}
     </span>
   );
@@ -118,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Phone tab bar: part of the layout in a conversation, fixed elsewhere. */}
         <nav aria-label={d.app.name}
-          className={cx("z-30 border-t rule-soft bg-panel/90 pb-[var(--safe-bottom)] shadow-[0_-8px_24px_-12px_rgba(112,72,208,.25)] backdrop-blur-xl md:hidden", chat ? "relative" : "fixed inset-x-0 bottom-0")}>
+          className={cx("z-30 border-t rule-soft bg-ink/90 pb-[var(--safe-bottom)] shadow-[0_-10px_30px_-14px_rgba(155,107,255,.45)] backdrop-blur-xl md:hidden", chat ? "relative" : "fixed inset-x-0 bottom-0")}>
           <ul className="mx-auto grid h-[4.25rem] max-w-lg grid-cols-5">
             {tabs.map(({ href, label, Icon, badge, ink, wash }) => (
               <li key={href}>

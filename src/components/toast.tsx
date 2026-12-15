@@ -20,7 +20,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {items.map((t) => (
           <div key={t.id} role={t.tone === "error" ? "alert" : "status"}
             className={cx("rise pointer-events-auto max-w-sm rounded-md border px-4 py-2.5 text-sm shadow-lg shadow-black/30",
-              t.tone === "error" ? "border-danger/40 bg-[#fff0f2] text-cream shadow-[var(--shadow-soft)]" : t.tone === "success" ? "border-positive/40 bg-[#effaf4] text-cream shadow-[var(--shadow-soft)]" : "border-line bg-panel text-cream shadow-[var(--shadow-soft)]")}>
+              t.tone === "error" ? "border-danger/40 bg-[#2a1a3d] text-cream shadow-[var(--shadow-soft)]" : t.tone === "success" ? "border-positive/40 bg-[#132e3a] text-cream shadow-[var(--shadow-soft)]" : "border-line bg-panel text-cream shadow-[var(--shadow-soft)]")}>
             {t.text}
           </div>
         ))}

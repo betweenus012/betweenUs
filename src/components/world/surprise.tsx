@@ -14,9 +14,9 @@ function Envelope({ open, onOpen, label }: { open: boolean; onOpen: () => void; 
   return (
     <button type="button" onClick={onOpen} disabled={open} aria-label={label} data-testid="envelope"
       className={cx("group relative mx-auto block h-44 w-72 [perspective:800px]", open && "envelope-open")}>
-      <span className="absolute inset-0 rounded-[var(--radius-lg)] border border-pink/50 bg-[linear-gradient(160deg,#ffd6e6,#ffb3cf)] shadow-[0_20px_50px_rgba(196,47,102,.25)]" />
-      <span aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 rounded-b-[var(--radius-lg)] bg-[linear-gradient(20deg,#ffc2d9,#ffd9e7)] [clip-path:polygon(0_0,50%_55%,100%_0,100%_100%,0_100%)]" />
-      <span aria-hidden className="envelope-flap absolute inset-x-0 top-0 h-1/2 rounded-t-[var(--radius-lg)] bg-[linear-gradient(180deg,#ff9cc3,#ffbcd5)] [clip-path:polygon(0_0,100%_0,50%_100%)]" />
+      <span className="absolute inset-0 rounded-[var(--radius-lg)] border border-rose/40 bg-[linear-gradient(160deg,#5a2a7a,#2f1f63)] shadow-[0_20px_50px_rgba(155,107,255,.35)]" />
+      <span aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 rounded-b-[var(--radius-lg)] bg-[linear-gradient(20deg,#3e2370,#5b2d80)] [clip-path:polygon(0_0,50%_55%,100%_0,100%_100%,0_100%)]" />
+      <span aria-hidden className="envelope-flap absolute inset-x-0 top-0 h-1/2 rounded-t-[var(--radius-lg)] bg-[linear-gradient(180deg,#8a3f9e,#5e2f8a)] [clip-path:polygon(0_0,100%_0,50%_100%)]" />
       <span aria-hidden className={cx("absolute left-1/2 top-[44%] grid size-11 -translate-x-1/2 place-items-center rounded-full bg-[radial-gradient(circle,var(--color-lilac),var(--color-lavender))] shadow-lg transition-opacity", open && "opacity-0")}>
         <TinyHeart size={16} className="text-ink" filled />
       </span>

@@ -147,7 +147,7 @@ export function WorldHub() {
         <Tile href="/someday" title={d.world.tiles.bucket} body={d.world.tiles.bucketBody} tint="tint-sun" accent={<Moon size={28} glow={false} />} />
         <Tile href="/world/surprise" title={d.world.tiles.surprise} body={d.world.tiles.surpriseBody} tint="tint-violet" accent={<Sparkle size={20} hue="bloom" twinkle />} />
         <Tile href="/world/letters" title={d.world.tiles.letters} body={d.world.tiles.lettersBody} tint="tint-pink" accent={<TinyHeart size={20} className="text-pink" filled />} />
-        <Link href="/world/game" className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] lift border border-line-soft bg-[linear-gradient(120deg,color-mix(in_oklab,var(--color-peach)_40%,white),color-mix(in_oklab,var(--color-sun)_40%,white)_55%,color-mix(in_oklab,var(--color-pink)_30%,white))] p-4 shadow-[var(--shadow-soft)]" data-testid="streak-tile">
+        <Link href="/world/game" className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] lift streak-glow border border-line-soft p-4 shadow-[var(--shadow-soft)]" data-testid="streak-tile">
           <div>
             <p className="eyebrow mb-1">{d.world.tiles.game}</p>
             <p className="display text-[2rem] leading-none text-cream">{daysLabel(streak, locale)}</p>

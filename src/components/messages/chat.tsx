@@ -314,7 +314,7 @@ function Bubble({ m, grouped, saved, onReply, onOpenImage }: {
         <div onClick={(e) => { if (window.matchMedia("(hover: none)").matches && !(e.target as HTMLElement).closest("button,a,audio")) setMenu((v) => !v); }}
           className={cx("rounded-[var(--radius-xl)] px-4 py-2.5 text-[1rem] leading-relaxed shadow-[var(--shadow-soft)]",
           mine
-            ? cx("bg-[linear-gradient(135deg,color-mix(in_oklab,var(--color-bloom)_34%,white),color-mix(in_oklab,var(--color-pink)_26%,white))] text-cream", !grouped && "rounded-ee-md")
+            ? cx("bg-[linear-gradient(135deg,color-mix(in_oklab,var(--color-bloom)_48%,var(--color-ink)),color-mix(in_oklab,var(--color-pink)_34%,var(--color-ink)))] text-cream", !grouped && "rounded-ee-md")
             : cx("bg-panel text-cream", !grouped && "rounded-es-md"))}>
           {m.reply ? <ReplyQuote reply={m.reply} /> : null}
           {m.kind === "image" && m.attachment_path ? (
