@@ -1,5 +1,6 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ShareLink } from "@/components/auth/share-link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { siteUrl } from "@/lib/site-url";
@@ -122,8 +123,7 @@ function InviteSection() {
   const qc = useQueryClient();
   const toast = useToast();
   const [email, setEmail] = useState("");
-  const [link, setLink] = useState<{ url: string; email: string } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [link, setLink] = useState<{ url: string; email: string | null } | null>(null);
   const members = useQuery({
     queryKey: ["members", "count"],
     queryFn: async () => {
@@ -142,9 +142,10 @@ function InviteSection() {
   });
   const create = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabaseBrowser().rpc("create_space_invite", { p_email: email.trim() });
+      const e = email.trim().toLowerCase();
+      const { data, error } = await supabaseBrowser().rpc("create_space_invite", e ? { p_email: e } : {});
       if (error) throw error;
-      return { url: `${siteUrl()}/invite/${data[0].token}`, email: email.trim().toLowerCase() };
+      return { url: `${siteUrl()}/invite/${data[0].token}`, email: e || null };
     },
     onSuccess: (r) => { setLink(r); setEmail(""); void qc.invalidateQueries({ queryKey: ["members"] }); },
     onError: (e) => toast(/cannot_invite_self/.test((e as Error).message) ? d.common.invalid : errorMessage(e, d), "error"),
@@ -165,32 +166,18 @@ function InviteSection() {
         {full ? <p className="text-muted">{d.invite.complete}</p> : (
           <div className="space-y-4">
             <p className="text-sm text-muted">{d.invite.inviteBody}</p>
-            {link ? (
-              <div className="rise space-y-4 border-s-2 border-lavender py-1 ps-5">
-                <p className="eyebrow">{d.invite.linkReady}</p>
-                <p className="break-all rounded-[var(--radius-md)] bg-ink-2 px-3 py-2.5 font-mono text-[13px] text-cream" data-testid="invite-link">{link.url}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={async () => { await navigator.clipboard.writeText(link.url); setCopied(true); setTimeout(() => setCopied(false), 2000); }}>
-                    {copied ? d.common.copied : d.common.copy}
-                  </Button>
-                  {typeof navigator !== "undefined" && "share" in navigator ? (
-                    <Button size="sm" variant="secondary" onClick={() => navigator.share({ title: d.app.name, url: link.url }).catch(() => {})}>{d.common.share}</Button>
-                  ) : null}
-                </div>
-                <p className="text-xs text-muted">{fmt(d.invite.linkWarning, { email: link.email })}</p>
-              </div>
-            ) : null}
+            {link ? <ShareLink url={link.url} note={link.email ? fmt(d.invite.linkWarning, { email: link.email }) : d.invite.linkOpen} /> : null}
             {invites.data?.map((i) => (
               <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-y rule-soft py-3 text-sm">
-                <span>{fmt(d.invite.pending, { email: i.email })} · <span className="text-muted">{fmt(d.invite.expires, { date: formatDate(i.expires_at, app.me.timezone, locale) })}</span></span>
+                <span>{i.email ? fmt(d.invite.pending, { email: i.email }) : d.invite.pendingOpen} · <span className="text-muted">{fmt(d.invite.expires, { date: formatDate(i.expires_at, app.me.timezone, locale) })}</span></span>
                 <Button size="sm" variant="ghost" loading={revoke.isPending} onClick={() => revoke.mutate(i.id)}>{d.invite.revoke}</Button>
               </div>
             ))}
-            <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (email.trim()) create.mutate(); }}>
-              <div className="min-w-56 flex-1"><Field label={d.invite.friendEmail} htmlFor="inv-email">
+            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
+              <div><Field label={d.invite.friendEmail} htmlFor="inv-email" help={d.invite.emailHelp}>
                 <input id="inv-email" type="email" autoComplete="off" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
               </Field></div>
-              <Button type="submit" className="self-end" loading={create.isPending} loadingText={d.invite.creatingLink} disabled={!email.trim()}>
+              <Button type="submit" loading={create.isPending} loadingText={d.invite.creatingLink}>
                 {invites.data?.length ? d.invite.newLink : d.invite.createLink}
               </Button>
             </form>

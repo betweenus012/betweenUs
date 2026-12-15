@@ -6,6 +6,12 @@ export function errorMessage(err: unknown, d: Dictionary): string {
   const msg = e?.message ?? "";
   if (typeof navigator !== "undefined" && !navigator.onLine) return d.errors.network;
   if (/Failed to fetch|NetworkError|network/i.test(msg)) return d.errors.network;
+  if (/already_member/.test(msg)) return d.invite.alreadyInSpace;
+  if (/invite_not_pending/.test(msg)) return d.invite.usedUp;
+  if (/invite_expired/.test(msg)) return d.invite.expired;
+  if (/invite_not_found/.test(msg)) return d.invite.notFound;
+  if (/invite_email_mismatch/.test(msg)) return d.invite.notFound;
+  if (/^email_not_confirmed$/.test(msg)) return d.auth.notConfirmed;
   if (e?.code === "42501" || /permission denied|row-level security/i.test(msg)) return d.errors.notAllowed;
   if (/event_in_past/.test(msg)) return d.events.inPast;
   if (/no_partner/.test(msg)) return d.events.noPartner;

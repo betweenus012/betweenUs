@@ -67,14 +67,13 @@ test("a new person signs up, confirms by email and is signed in — no second si
   await expect(p.getByTestId("check-email")).toContainText(NEWCOMER.email);
 
   await p.goto(await confirmationLink(NEWCOMER.email, sentAt));
-  // Signed in, and onboarding says where they stand: not the founder, no invitation yet.
+  // Signed in, and onboarding offers the next step: create their own private space.
   await expect(p).toHaveURL(/\/welcome$/);
-  await expect(p.getByTestId("welcome-waiting")).toBeVisible();
+  await expect(p.getByRole("heading", { name: "Create your private space" })).toBeVisible();
   await expect(p.getByText(`Signed in as ${NEWCOMER.email}`)).toBeVisible();
   await p.reload();
-  await expect(p.getByTestId("welcome-waiting")).toBeVisible();
-  // Not founder, not invited: no way to create a space or see anything inside one.
-  await expect(p.getByRole("button", { name: "Create our space" })).toHaveCount(0);
+  await expect(p.getByRole("button", { name: "Create our space" })).toBeVisible();
+  // Not in a space yet: nothing inside one is reachable.
   await p.goto("/messages");
   await expect(p).toHaveURL(/\/welcome$/);
   await p.context().close();

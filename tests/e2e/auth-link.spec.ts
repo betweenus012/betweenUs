@@ -49,14 +49,14 @@ test("a Supabase invitation link signs the person in on this site and asks for a
   await page.getByLabel("Confirm password").fill(PASSWORD);
   await page.getByRole("button", { name: "Save and continue" }).click();
 
-  // Not part of a space yet, and not the founder: the app says what to do next.
+  // Not part of a space yet: the app offers to create one (or to open a friend's link).
   await expect(page).toHaveURL(/\/welcome$/);
-  await expect(page.getByRole("heading", { name: "Waiting for an invitation" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your private space" })).toBeVisible();
 
   // The session is stored, not just held in memory: a refresh keeps them signed in.
   await page.reload();
   await expect(page).toHaveURL(/\/welcome$/);
-  await expect(page.getByRole("heading", { name: "Waiting for an invitation" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your private space" })).toBeVisible();
 });
 
 test("the chosen password works for signing in again", async ({ browser }) => {
@@ -84,10 +84,12 @@ test("the founder's invitation takes that account into the space, and a refresh 
   } else {
     await expect(founder).toHaveURL(/\/welcome$/);
     await founder.getByRole("button", { name: "Create our space" }).click();
-    await expect(founder).toHaveURL(/\/settings/);
+    await expect(founder.getByTestId("invite-link")).toBeVisible();
+    await founder.goto("/settings#invite");
   }
-  await founder.getByLabel("Friend's email").fill(INVITED);
-  await founder.getByRole("button", { name: "Create invitation link" }).click();
+  // An invitation locked to one email address (replaces the open link).
+  await founder.getByLabel("Friend's email (optional)").fill(INVITED);
+  await founder.getByRole("button", { name: /Create (invitation|a new) link/ }).click();
   const inviteLink = (await founder.getByTestId("invite-link").textContent())!.trim();
   expect(new URL(inviteLink).origin).toBe(new URL(baseURL!).origin);
 

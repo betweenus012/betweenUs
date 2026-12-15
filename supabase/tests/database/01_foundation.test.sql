@@ -1,7 +1,7 @@
--- Foundation: profiles, single space, invites, two-member limit, isolation.
+-- Foundation: profiles, spaces, invites, two-member limit, isolation.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(30);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, email_confirmed_at) values
   ('11111111-1111-1111-1111-111111111111', 'alice@example.com', 'authenticated', 'authenticated', '{"display_name":"Alice"}', now()),
@@ -36,7 +36,7 @@ select throws_ok($$select * from private.space_invite_tokens$$, '42501', null, '
 
 -- Cara (an outsider) -------------------------------------------------------------
 set local request.jwt.claims to '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
-select throws_ok($$select public.create_space('Mine')$$, 'P0001', 'space_exists', 'only one space per deployment');
+select is((public.get_app_status() ->> 'can_found')::boolean, true, 'outsider may create a space of their own');
 select is_empty($$select * from public.friendship_spaces$$, 'outsider cannot see the space');
 select is_empty($$select * from public.profiles where id <> auth.uid()$$, 'outsider cannot see member profiles');
 select is_empty($$select * from public.space_invites$$, 'outsider cannot see invites');
@@ -51,7 +51,7 @@ update auth.users set email_confirmed_at = null where id = '22222222-2222-2222-2
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
 select throws_ok(format('select public.accept_space_invite(%L)', current_setting('test.token')),
-                 '42501', 'invite_email_mismatch', 'invitee must verify their email before joining');
+                 '42501', 'email_not_confirmed', 'invitee must verify their email before joining');
 select throws_ok($$select public.create_space('Mine')$$, '42501', 'email_not_confirmed', 'unverified users cannot found a space');
 reset role;
 update auth.users set email_confirmed_at = now() where id = '22222222-2222-2222-2222-222222222222';
@@ -61,8 +61,7 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
 select is((select email_matches from public.get_invite_preview(current_setting('test.token'))), true, 'preview recognises invitee');
 select lives_ok(format('select public.accept_space_invite(%L)', current_setting('test.token')), 'partner accepts invite');
-select throws_ok(format('select public.accept_space_invite(%L)', current_setting('test.token')),
-                 'P0001', 'invite_not_pending', 'invite is single use');
+select is(public.accept_space_invite(current_setting('test.token')), current_setting('test.space')::uuid, 'accepting again is a no-op for the member');
 select is((select member_count from public.friendship_spaces), 2::smallint, 'space has two members');
 select is((select display_name from public.profiles where id = '11111111-1111-1111-1111-111111111111'), 'Alice',
           'partner can read founder profile');
@@ -74,6 +73,9 @@ select is((select display_name from public.profiles where id = '11111111-1111-11
 -- Third member is impossible -------------------------------------------------------
 set local request.jwt.claims to '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
 select throws_ok($$select public.create_space_invite('cara@example.com')$$, 'P0001', 'space_full', 'no invites once full');
+set local request.jwt.claims to '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
+select throws_ok(format('select public.accept_space_invite(%L)', current_setting('test.token')),
+                 'P0001', 'invite_not_pending', 'invite is single use');
 reset role;
 select throws_ok(
   $$insert into public.friendship_members (space_id, user_id) values (current_setting('test.space')::uuid, '33333333-3333-3333-3333-333333333333')$$,

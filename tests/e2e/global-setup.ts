@@ -21,8 +21,8 @@ export default async function globalSetup() {
   execFileSync("psql", [DB, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", `
     delete from public.friendship_spaces;
     delete from auth.users where email like '%@e2e.test';
+    -- No founder configuration: anyone signed in may create a space.
     delete from private.app_config where key = 'founder_email';
-    insert into private.app_config (key, value) values ('founder_email', '${FOUNDER.email}');
   `], { stdio: "inherit" });
 
   for (const u of [FOUNDER, STRANGER]) {

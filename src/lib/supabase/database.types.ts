@@ -977,14 +977,14 @@ isOneToOne: false
                   ]
                 },"space_invites": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"space_id": string,"status": Database["public"]['Enums']["invite_status"]
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string | null,"expires_at": string,"id": string,"invited_by": string | null,"space_id": string,"status": Database["public"]['Enums']["invite_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"space_id": string,"status"?: Database["public"]['Enums']["invite_status"]
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email"?: string | null,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"space_id": string,"status"?: Database["public"]['Enums']["invite_status"]
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"space_id"?: string,"status"?: Database["public"]['Enums']["invite_status"]
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email"?: string | null,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"space_id"?: string,"status"?: Database["public"]['Enums']["invite_status"]
                   }
                   Relationships: [
                     {
@@ -1229,7 +1229,7 @@ isOneToOne: false
 { Args: { "p_name"?: string }; Returns: string
                            },
 "create_space_invite":
-{ Args: { "p_email": string }; Returns: {
+{ Args: { "p_email"?: string | null }; Returns: {
               "expires_at": string,"invite_id": string,"token": string
             }[]
                            },

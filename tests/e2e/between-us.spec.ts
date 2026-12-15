@@ -46,39 +46,53 @@ test("unauthenticated visitors are sent to sign in", async () => {
   await axe(friend, "login");
 });
 
-test("founder signs in, creates the space and an invitation link", async ({ baseURL }) => {
+test("founder signs in, creates the space and gets an invitation link right away", async ({ baseURL }) => {
+  await founder.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await signIn(founder, FOUNDER.email);
   if (process.env.E2E_SPACE_EXISTS === "yes") {
-    // Production re-runs that must not touch the founder setting use a prepared test space.
+    // Production re-runs use a prepared test space.
     await expect(founder).toHaveURL(/\/$/);
     await founder.goto("/settings");
+    await founder.getByRole("button", { name: "Create invitation link" }).click();
   } else {
     await expect(founder).toHaveURL(/\/welcome/);
+    await expect(founder.getByRole("heading", { name: "Create your private space" })).toBeVisible();
+    await axe(founder, "welcome");
+    await founder.getByLabel("Space name").fill("Noor & Sara");
     await founder.getByRole("button", { name: "Create our space" }).click();
-    await expect(founder).toHaveURL(/\/settings/);
+    // The link is made automatically, no email needed.
+    await expect(founder.getByTestId("space-ready")).toBeVisible();
+    await expect(founder.getByRole("heading", { name: "Now invite your best friend" })).toBeVisible();
   }
-  await founder.getByLabel("Friend's email").fill(FRIEND.email);
-  await founder.getByRole("button", { name: "Create invitation link" }).click();
   const link = founder.getByTestId("invite-link");
   await expect(link).toContainText("/invite/");
   inviteLink = (await link.textContent())!.trim();
   expect(inviteLink).toMatch(/\/invite\/[0-9a-f]{64}$/);
   // The link points at this site (in production: the configured public URL, never localhost).
   expect(new URL(inviteLink).origin).toBe(new URL(baseURL!).origin);
+  await founder.getByTestId("copy-invite").click();
+  await expect(founder.getByTestId("copy-invite")).toHaveText("Copied");
+  expect(await founder.evaluate(() => navigator.clipboard.readText())).toBe(inviteLink);
+  if (process.env.E2E_SPACE_EXISTS !== "yes") {
+    await axe(founder, "space ready");
+    await founder.getByRole("button", { name: "Enter our space" }).click();
+    await expect(founder).toHaveURL(/\/$/);
+  }
 });
 
-test("an outsider cannot use the invitation or create a space", async ({ browser }) => {
-  const outsider = await newPerson(browser, true);
-  await signIn(outsider, STRANGER.email);
-  await expect(outsider).toHaveURL(/\/welcome/);
-  await expect(outsider.getByRole("heading", { name: "Waiting for an invitation" })).toBeVisible();
-  await expect(outsider.getByRole("button", { name: "Create our space" })).toHaveCount(0);
-  await outsider.goto(new URL(inviteLink).pathname);
-  await expect(outsider.getByText(`signed in as ${STRANGER.email}`, { exact: false }).first()).toBeVisible();
-  await expect(outsider.getByRole("button", { name: "Accept invitation" })).toHaveCount(0);
-  await outsider.goto("/messages");
-  await expect(outsider).toHaveURL(/\/welcome/);
-  await outsider.context().close();
+test("a new link replaces the old one", async ({ browser }) => {
+  await founder.goto("/settings#invite");
+  await expect(founder.getByText("An invitation link is waiting to be used")).toBeVisible();
+  await founder.getByRole("button", { name: "Create a new link" }).click();
+  const link = founder.getByTestId("invite-link");
+  await expect(link).toContainText("/invite/");
+  const fresh = (await link.textContent())!.trim();
+  expect(fresh).not.toBe(inviteLink);
+  const anon = await (await browser.newContext()).newPage();
+  await anon.goto(new URL(inviteLink).pathname);
+  await expect(anon.getByText("This invitation was withdrawn.")).toBeVisible();
+  await anon.context().close();
+  inviteLink = fresh;
 });
 
 test("sign-in works without JavaScript and never puts credentials in the URL", async ({ browser }) => {
@@ -104,11 +118,12 @@ test("sign-in works without JavaScript and never puts credentials in the URL", a
 test("friend opens the link, signs up, confirms their email and lands in the space", async () => {
   await friend.goto(new URL(inviteLink).pathname);
   await expect(friend.getByText("You're invited").first()).toBeVisible();
-  await expect(friend.getByText(`This invitation is for ${FRIEND.email}.`)).toBeVisible();
+  await expect(friend.getByRole("heading", { name: "Noor & Sara" })).toBeVisible();
+  await expect(friend.getByText("Noor invited you to Noor & Sara.")).toBeVisible();
   await axe(friend, "invite");
-  // The email is the invited one and cannot be changed.
-  await expect(friend.getByLabel("Email")).toHaveValue(FRIEND.email);
-  await expect(friend.getByLabel("Email")).toHaveAttribute("readonly", "");
+  // An open link: the friend uses whichever email they like.
+  await expect(friend.getByLabel("Email")).not.toHaveAttribute("readonly", "");
+  await friend.getByLabel("Email").fill(FRIEND.email);
   await friend.getByLabel("Your name").fill(FRIEND.name);
   await friend.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await friend.getByLabel("Confirm password").fill(PASSWORD + "x");
@@ -137,6 +152,22 @@ test("the used link cannot be reused", async ({ browser }) => {
   await anon.goto(new URL(inviteLink).pathname);
   await expect(anon.getByText("already been used", { exact: false })).toBeVisible();
   await anon.context().close();
+});
+
+test("an outsider holding the link cannot get in, and sees nothing of the space", async ({ browser }) => {
+  const outsider = await newPerson(browser, true);
+  await signIn(outsider, STRANGER.email);
+  await expect(outsider).toHaveURL(/\/welcome/);
+  await outsider.goto(new URL(inviteLink).pathname);
+  await expect(outsider.getByText("already been used", { exact: false })).toBeVisible();
+  await expect(outsider.getByRole("button", { name: "Accept invitation" })).toHaveCount(0);
+  await expect(outsider.getByText("Noor & Sara")).toHaveCount(0);
+  await outsider.goto("/messages");
+  await expect(outsider).toHaveURL(/\/welcome/);
+  // They may start a space of their own, separate from Noor & Sara's.
+  await expect(outsider.getByRole("button", { name: "Create our space" })).toBeVisible();
+  expect(await sql(`select count(*) from public.friendship_members m join auth.users u on u.id = m.user_id where u.email = '${STRANGER.email}'`)).toBe("0");
+  await outsider.context().close();
 });
 
 test("messages arrive in realtime", async () => {
@@ -262,7 +293,7 @@ test("switching to Arabic renders right-to-left", async () => {
 
 test("the space is complete: no further invitations", async () => {
   await founder.goto("/settings");
-  await expect(founder.getByLabel("Friend's email")).toHaveCount(0);
+  await expect(founder.getByLabel("Friend's email (optional)")).toHaveCount(0);
   await axe(founder, "settings");
 });
 

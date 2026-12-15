@@ -1,7 +1,7 @@
--- Founder gate, onboarding status, activity summary and push helpers.
+-- Open space creation, onboarding status, activity summary and push helpers.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(31);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, email_confirmed_at) values
   ('11111111-1111-1111-1111-111111111111', 'alice@example.com', 'authenticated', 'authenticated', '{"display_name":"Alice"}', now()),
@@ -9,49 +9,34 @@ insert into auth.users (id, email, aud, role, raw_user_meta_data, email_confirme
   ('33333333-3333-3333-3333-333333333333', 'mallory@example.com', 'authenticated', 'authenticated', '{}', now()),
   ('44444444-4444-4444-4444-444444444444', 'alice2@example.com', 'authenticated', 'authenticated', '{}', null);
 
--- Without a configured founder nobody can create the space ----------------------
-set local role authenticated;
-set local request.jwt.claims to '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
-select throws_ok($$select public.create_space('x')$$, '42501', 'not_founder', 'no founder configured: nobody can found');
-select is((public.get_app_status() ->> 'can_found')::boolean, false, 'status: cannot found without config');
-reset role;
-
-insert into private.app_config (key, value) values ('founder_email', 'Alice@Example.com');
-
--- A stranger who managed to sign up -------------------------------------------
+-- Anyone confirmed may create their own space; the founder_email config no longer gates it.
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
-select throws_ok($$select public.create_space('Mine')$$, '42501', 'not_founder', 'stranger cannot found the space');
-select is((public.get_app_status() ->> 'can_found')::boolean, false, 'stranger: can_found is false');
+select is((public.get_app_status() ->> 'can_found')::boolean, true, 'signed-in person without a space: can_found');
 select is(public.get_app_status() ->> 'space_id', null, 'stranger: no space');
 select is(public.activity_since(null), '{}'::jsonb, 'stranger: empty activity');
 select throws_ok($$select * from private.app_config$$, '42501', null, 'config is not readable');
 select is(public.get_push_public_key(), null, 'stranger: no push key');
 
--- Unconfirmed account cannot found even with matching config -------------------
-reset role;
-update private.app_config set value = 'alice2@example.com' where key = 'founder_email';
-set local role authenticated;
+-- Unconfirmed account cannot found --------------------------------------------------
 set local request.jwt.claims to '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated"}';
-select throws_ok($$select public.create_space('x')$$, '42501', 'email_not_confirmed', 'founder email must be confirmed');
-select is((public.get_app_status() ->> 'can_found')::boolean, false, 'unconfirmed founder: can_found false');
-reset role;
-update private.app_config set value = 'Alice@Example.com' where key = 'founder_email';
+select throws_ok($$select public.create_space('x')$$, '42501', 'email_not_confirmed', 'email must be confirmed to found');
+select is((public.get_app_status() ->> 'can_found')::boolean, false, 'unconfirmed: can_found false');
 
--- The founder ------------------------------------------------------------------
-set local role authenticated;
+-- Alice creates a space -------------------------------------------------------------
 set local request.jwt.claims to '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
-select is((public.get_app_status() ->> 'can_found')::boolean, true, 'founder: can_found (case-insensitive email)');
-select lives_ok($$select public.create_space('Our place')$$, 'founder creates the space');
+select lives_ok($$select public.create_space('Our place')$$, 'alice creates a space');
 select is(public.get_app_status() ->> 'role', 'founder', 'status: founder role');
 select is((public.get_app_status() ->> 'member_count')::int, 1, 'status: one member');
 select is(public.get_app_status() ->> 'partner_id', null, 'status: no partner yet');
 select is((public.get_app_status() ->> 'can_found')::boolean, false, 'status: cannot found twice');
+select throws_ok($$select public.create_space('Second')$$, 'P0001', 'already_member', 'one space per person');
 select lives_ok($$select set_config('test.token', (select token from public.create_space_invite('bea@example.com')), true)$$, 'founder invites');
 
--- Stranger still cannot found once a space exists ------------------------------
+-- Another person can create a separate space at the same time ---------------------------
 set local request.jwt.claims to '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
-select throws_ok($$select public.create_space('Mine')$$, 'P0001', 'space_exists', 'space already exists');
+select lives_ok($$select public.create_space('Mine')$$, 'a second, separate space can exist');
+select is((select count(*)::int from public.friendship_spaces), 1, 'each person sees only their own space');
 
 -- Partner joins and posts ------------------------------------------------------
 set local request.jwt.claims to '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';

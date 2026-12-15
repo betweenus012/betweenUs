@@ -11,7 +11,8 @@ const TOKEN_RE = /^[0-9a-f]{64}$/;
 interface Preview {
   space_name: string;
   inviter_name: string | null;
-  email: string;
+  email: string | null;
+  open: boolean;
   status: string;
   expires_at: string;
   account_exists: boolean;

@@ -15,7 +15,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/env";
 
 interface Preview {
   space_name: string; inviter_name: string | null; email?: string; status: string; expires_at: string;
-  account_exists?: boolean; space_full?: boolean; email_matches?: boolean;
+  account_exists?: boolean; space_full?: boolean; email_matches?: boolean; open?: boolean;
 }
 
 async function invokeAcceptInvite(body: Record<string, unknown>) {
@@ -92,11 +92,18 @@ export function InviteView({ token, signedInEmail, auto = false }: { token: stri
                 <p className="text-muted">{d.invite.existingAccount}</p>
                 <ButtonLink href={`/login?next=${encodeURIComponent(back)}`}>{d.invite.signInToAccept}</ButtonLink>
               </div>
-            ) : (
-              <SignUpForm next={back} lockedEmail={p.email!} heading={
+            ) : !p.email ? (
+              <SignUpForm next={back} heading={
                 <>
                   <h2 className="serif flex items-center gap-2 text-2xl"><Sparkle size={12} hue="sky" twinkle />{d.invite.setupTitle}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">{fmt(d.invite.forEmail, { email: p.email! })}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{d.invite.openSignUpBody}</p>
+                </>
+              } />
+            ) : (
+              <SignUpForm next={back} lockedEmail={p.email} heading={
+                <>
+                  <h2 className="serif flex items-center gap-2 text-2xl"><Sparkle size={12} hue="sky" twinkle />{d.invite.setupTitle}</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{fmt(d.invite.forEmail, { email: p.email })}</p>
                 </>
               } />
             )}
