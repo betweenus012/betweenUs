@@ -51,3 +51,14 @@ acknowledgement, life updates with comments and reactions, weekly catch-up, Arab
   then, production falls back to the invitation link (which works).
 - Password recovery needs `https://between-us-olive-six.vercel.app/**` in Supabase Auth → URL Configuration →
   Redirect URLs (the reset link returns to `/auth/callback`).
+
+## Sign-up (2026-12-15)
+
+- Normal sign-up at `/signup` and on the invitation page; every new address is confirmed by email
+  (production: "Confirm email" is on, sign-ups are allowed). The old `accept-invite` *redeem* action, which
+  created already-confirmed accounts, is retired in code; the deployed function still has it until it is
+  redeployed (owner approval).
+- **Open: email delivery.** Production uses Supabase's built-in mailer, which only delivers to members of the
+  Supabase organization and a few messages per hour. Confirmation and password-reset emails to anyone else are
+  refused. A custom SMTP provider (Supabase → Authentication → Emails → SMTP settings) is required before
+  people outside the team can sign up.
