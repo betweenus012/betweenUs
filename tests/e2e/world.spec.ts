@@ -45,7 +45,7 @@ async function record(page: Page, scope: ReturnType<Page["locator"]> | Page, ms 
   await scope.getByTestId("voice-start").first().click();
   await expect(page.getByTestId("voice-recording").first()).toBeVisible();
   await page.waitForTimeout(ms);
-  await page.getByRole("button", { name: "Done", exact: true }).first().click();
+  await page.getByTestId("voice-recording").first().getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByTestId("voice-preview").first()).toBeVisible();
 }
 
