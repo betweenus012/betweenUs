@@ -10,7 +10,11 @@ if (!process.env.E2E_PASSWORD) throw new Error("E2E_PASSWORD (random, for the te
 
 export default defineConfig({
   testDir: "tests/e2e",
-  testMatch: ["auth-link.spec.ts", "between-us.spec.ts", "push.spec.ts"],
+  // The production space is real and full (two people), and only one space may exist, so
+  // runs against production are limited to checks that never touch a space: sign-in and
+  // sign-up pages, validation, and existing-account handling. The full invitation story
+  // (sign up → confirm by email → join → refresh) runs against the local stack.
+  testMatch: ["signup.spec.ts"],
   timeout: 120_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,

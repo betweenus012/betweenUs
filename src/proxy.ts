@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/env";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/invite", "/offline", "/manifest.webmanifest", "/icons"];
+const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/invite", "/offline", "/manifest.webmanifest", "/icons"];
 
 // Refreshes the Supabase session cookie and sends signed-out visitors to /login.
 // This is only an optimistic check: every query is authorised by RLS.

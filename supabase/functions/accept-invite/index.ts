@@ -1,13 +1,9 @@
-// accept-invite — lets the invited friend join without public sign-up.
+// accept-invite — what a signed-out visitor holding an invitation link may see.
 //
 // POST { action: "preview", token }
 //   -> { space_name, inviter_name, email, status, expires_at, account_exists, space_full }
-// POST { action: "redeem", token, password, display_name, locale? }
-//   -> { ok: true, email }  (the client then signs in with email + password)
-//
-// The invite token (256-bit, single-use, 7 days, created by the founder and
-// shared privately) authorises creating exactly one account: the invited email.
-// Nothing here creates an account for any other address.
+// POST { action: "redeem" } -> 410 signup_required (retired: it created accounts without
+//   email verification; the friend now signs up and confirms their email like anyone else).
 import { corsHeaders, errorResponse, json, readJson, serviceClient } from "../_shared/util.ts";
 
 const TOKEN_RE = /^[0-9a-f]{64}$/;
@@ -40,48 +36,8 @@ Deno.serve(async (req) => {
   if (!preview) return errorResponse("invite_not_found", 404);
 
   if (body?.action === "preview") return json(preview);
-  if (body?.action !== "redeem") return errorResponse("invalid_action", 400);
-
-  if (preview.status !== "pending") return errorResponse(`invite_${preview.status}`, 409);
-  if (preview.space_full) return errorResponse("space_full", 409);
-  if (preview.account_exists) return errorResponse("account_exists", 409);
-
-  const password = typeof body.password === "string" ? body.password : "";
-  const displayName = typeof body.display_name === "string" ? body.display_name.trim() : "";
-  const locale = body.locale === "ar" ? "ar" : "en";
-  if (password.length < 8 || password.length > 72) return errorResponse("weak_password", 422);
-  if (displayName.length < 1 || displayName.length > 60) return errorResponse("invalid_display_name", 422);
-
-  const created = await admin.auth.admin.createUser({
-    email: preview.email,
-    password,
-    email_confirm: true,
-    user_metadata: { display_name: displayName, locale },
-  });
-  if (created.error || !created.data.user) {
-    const code = (created.error as { code?: string } | null)?.code;
-    if (code === "email_exists" || code === "user_already_exists") return errorResponse("account_exists", 409);
-    if (code === "weak_password") return errorResponse("weak_password", 422);
-    console.error("create user failed", code);
-    return errorResponse("server_error", 500);
-  }
-
-  const userId = created.data.user.id;
-  const joined = await admin.rpc("invite_accept_for_user", { p_token: token, p_user_id: userId });
-  if (joined.error) {
-    // Do not leave an account behind that is not part of the space.
-    await admin.auth.admin.deleteUser(userId);
-    const msg = joined.error.message ?? "";
-    const known = ["invite_not_pending", "invite_expired", "invite_not_found", "invite_email_mismatch", "already_member"]
-      .find((k) => msg.includes(k));
-    if (known) return errorResponse(known, 409);
-    if (msg.includes("member_count")) return errorResponse("space_full", 409);
-    console.error("join failed", joined.error.code);
-    return errorResponse("server_error", 500);
-  }
-
-  if (locale === "ar") {
-    await admin.from("profiles").update({ locale }).eq("id", userId);
-  }
-  return json({ ok: true, email: preview.email });
+  // Accounts are no longer created here: the invited friend signs up normally and confirms
+  // their email, then accepts with the token (accept_space_invite checks the confirmed email).
+  if (body?.action === "redeem") return errorResponse("signup_required", 410);
+  return errorResponse("invalid_action", 400);
 });

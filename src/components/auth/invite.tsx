@@ -1,16 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useI18n } from "@/lib/i18n/provider";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { Button, ButtonLink, Field, Motif, Skeleton } from "@/components/ui";
+import { Button, ButtonLink, Motif, Skeleton } from "@/components/ui";
+import { Sparkle, StarField } from "@/components/celestial";
+import { SignUpForm } from "./signup-form";
 import { AuthFrame, SignOutButton } from "./frame";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/time";
 import { DEFAULT_TIMEZONE } from "@/lib/env";
-import { setLocaleCookie } from "@/components/app/locale-sync";
 
 interface Preview {
   space_name: string; inviter_name: string | null; email?: string; status: string; expires_at: string;
@@ -29,12 +30,14 @@ async function invokeAcceptInvite(body: Record<string, unknown>) {
   return { data };
 }
 
-export function InviteView({ token, signedInEmail }: { token: string; signedInEmail: string | null }) {
+export function InviteView({ token, signedInEmail, auto = false }: { token: string; signedInEmail: string | null; auto?: boolean }) {
   const { d, fmt, locale } = useI18n();
   const signedIn = !!signedInEmail;
   // The friend is a member before onDone runs (the server adds them, then they sign in).
   // A full page load means the space renders from a fresh request carrying the new session.
   const enterSpace = () => window.location.replace("/");
+  // Where sign-up / sign-in bring them back: this invitation, accepting itself on arrival.
+  const back = `/invite/${token}?auto=1`;
 
   const preview = useQuery({
     queryKey: ["invite", token, signedIn],
@@ -68,14 +71,17 @@ export function InviteView({ token, signedInEmail }: { token: string; signedInEm
         <Notice title={d.invite.title} body={d.invite.full} />
       ) : (
         <>
-          <Motif className="mb-8" />
+          <div className="relative -mx-2 mb-6 h-28">
+            <StarField seed={23} count={7} />
+            <Motif className="relative mx-2 w-44" />
+          </div>
           <p className="eyebrow">{d.invite.title}</p>
           <h1 className="display mt-3 text-5xl">{p.space_name}</h1>
           <p className="serif mt-5 text-xl italic text-sand">{fmt(d.invite.from, { name: p.inviter_name ?? "…", space: p.space_name })}</p>
           <p className="mt-2 text-sm text-muted">{fmt(d.invite.expires, { date: formatDate(p.expires_at, DEFAULT_TIMEZONE, locale, { year: "numeric" }) })}</p>
           <div className="mt-10">
             {signedIn ? (
-              p.email_matches ? <AcceptExisting token={token} onDone={enterSpace} /> : (
+              p.email_matches ? <AcceptExisting token={token} onDone={enterSpace} auto={auto} space={p.space_name} /> : (
                 <div className="space-y-4">
                   <p className="text-muted">{fmt(d.invite.wrongAccount, { email: signedInEmail! })}</p>
                   <SignOutButton next={`/invite/${token}`} label={d.auth.signOut} />
@@ -84,10 +90,15 @@ export function InviteView({ token, signedInEmail }: { token: string; signedInEm
             ) : p.account_exists ? (
               <div className="space-y-4">
                 <p className="text-muted">{d.invite.existingAccount}</p>
-                <ButtonLink href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}>{d.invite.signInToAccept}</ButtonLink>
+                <ButtonLink href={`/login?next=${encodeURIComponent(back)}`}>{d.invite.signInToAccept}</ButtonLink>
               </div>
             ) : (
-              <CreateAccount token={token} email={p.email!} onDone={enterSpace} localeHint={locale} />
+              <SignUpForm next={back} lockedEmail={p.email!} heading={
+                <>
+                  <h2 className="serif flex items-center gap-2 text-2xl"><Sparkle size={12} hue="sky" twinkle />{d.invite.setupTitle}</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{fmt(d.invite.forEmail, { email: p.email! })}</p>
+                </>
+              } />
             )}
           </div>
         </>
@@ -108,70 +119,36 @@ function Notice({ title, body }: { title: string; body: string }) {
   );
 }
 
-function AcceptExisting({ token, onDone }: { token: string; onDone: () => void }) {
-  const { d } = useI18n();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="space-y-3">
-      <Button block loading={busy} loadingText={d.invite.accepting} onClick={async () => {
-        setBusy(true);
-        const { error } = await supabaseBrowser().rpc("accept_space_invite", { p_token: token });
-        if (error) { setBusy(false); return setError(errorMessage(error, d)); }
-        onDone();
-      }}>{d.invite.accept}</Button>
-      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-    </div>
-  );
-}
-
-function CreateAccount({ token, email, onDone, localeHint }: { token: string; email: string; onDone: () => void; localeHint: "en" | "ar" }) {
+function AcceptExisting({ token, onDone, auto, space }: { token: string; onDone: () => void; auto: boolean; space: string }) {
   const { d, fmt } = useI18n();
-  const [name, setName] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(auto);
   const [error, setError] = useState<string | null>(null);
-  const [touched, setTouched] = useState(false);
-  const nameError = touched && !name.trim() ? d.common.required : undefined;
-  const pwError = touched && password.length < 8 ? d.auth.passwordRules : undefined;
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setTouched(true);
-    if (!name.trim() || password.length < 8) return;
+  const started = useRef(false);
+  async function accept() {
     setBusy(true);
     setError(null);
-    const res = await invokeAcceptInvite({ action: "redeem", token, password, display_name: name.trim().slice(0, 60), locale: localeHint });
-    if (res.error) {
-      setBusy(false);
-      const map: Record<string, string> = {
-        account_exists: d.invite.existingAccount, invite_accepted: d.invite.used, invite_expired: d.invite.expired,
-        invite_revoked: d.invite.revoked, space_full: d.invite.full, weak_password: d.auth.passwordRules,
-        network: d.errors.network,
-      };
-      return setError(map[res.error] ?? d.errors.generic);
-    }
-    const { error } = await supabaseBrowser().auth.signInWithPassword({ email, password });
+    const { error } = await supabaseBrowser().rpc("accept_space_invite", { p_token: token });
     if (error) { setBusy(false); return setError(errorMessage(error, d)); }
-    setLocaleCookie(localeHint);
     onDone();
   }
-
+  // Just signed up (and confirmed) or signed in for this invitation: accept on arrival.
+  useEffect(() => {
+    if (!auto || started.current) return;
+    started.current = true;
+    void accept();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto]);
+  if (auto && busy && !error) {
+    return (
+      <p role="status" className="serif flex items-center gap-3 text-xl italic text-lilac" data-testid="joining">
+        <Sparkle size={14} hue="sky" twinkle duration={2.4} />{fmt(d.invite.joiningSpace, { space })}
+      </p>
+    );
+  }
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
-      <h2 className="serif text-2xl">{d.invite.setupTitle}</h2>
-      <p className="text-sm text-muted">{fmt(d.invite.forEmail, { email })}</p>
-      <input type="email" autoComplete="username" value={email} readOnly hidden />
-      <Field label={d.invite.displayName} htmlFor="display-name" error={nameError}>
-        <input id="display-name" className="field" maxLength={60} autoComplete="nickname" value={name}
-          aria-invalid={!!nameError} onChange={(e) => setName(e.target.value)} />
-      </Field>
-      <Field label={d.invite.choosePassword} htmlFor="new-password" error={pwError} help={d.auth.passwordRules}>
-        <input id="new-password" type="password" className="field" autoComplete="new-password" minLength={8} maxLength={72}
-          value={password} aria-invalid={!!pwError} onChange={(e) => setPassword(e.target.value)} />
-      </Field>
+    <div className="space-y-3">
+      <Button block size="lg" loading={busy} loadingText={d.invite.accepting} onClick={accept}>{d.invite.accept}</Button>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-      <Button type="submit" block loading={busy} loadingText={d.invite.joining}>{d.invite.join}</Button>
-    </form>
+    </div>
   );
 }

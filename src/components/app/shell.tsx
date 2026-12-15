@@ -1,4 +1,5 @@
 "use client";
+import { Sparkle } from "@/components/celestial";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
@@ -124,6 +125,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className={cx("flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors duration-200",
                     active(href) ? "text-cream" : "text-muted")}>
                   <span className="relative">
+                    {active(href) ? <Sparkle size={7} hue="sky" className="shimmer-in absolute -top-2 start-1/2 -translate-x-1/2 rtl:translate-x-1/2" /> : null}
                     <Icon size={22} className={active(href) ? "text-lavender" : ""} />
                     <Dot n={badge} />
                   </span>

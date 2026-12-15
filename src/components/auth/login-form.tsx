@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -7,6 +8,7 @@ import { useState } from "react";
 import { useI18n } from "@/lib/i18n/provider";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Button, Field } from "@/components/ui";
+import { Sparkle } from "@/components/celestial";
 import { AuthFrame } from "./frame";
 import { errorMessage } from "@/lib/errors";
 import { setLocaleCookie } from "@/components/app/locale-sync";
@@ -14,7 +16,9 @@ import { isLocale } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site-url";
 import { IconLock } from "@/components/icons";
 
-export function LoginForm({ next, initialError }: { next: string; initialError?: "invalid" | "link" }) {
+type InitialError = "invalid" | "link" | "confirmed";
+
+export function LoginForm({ next, initialError }: { next: string; initialError?: InitialError }) {
   const { d } = useI18n();
   const [mode, setMode] = useState<"signin" | "reset">("signin");
   return (
@@ -27,11 +31,14 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
   );
 }
 
-function SignIn({ next, initialError, onForgot }: { next: string; initialError?: "invalid" | "link"; onForgot: () => void }) {
+function SignIn({ next, initialError, onForgot }: { next: string; initialError?: InitialError; onForgot: () => void }) {
   const { d } = useI18n();
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
+  const [resent, setResent] = useState<"idle" | "busy" | "done">("idle");
   const router = useRouter();
   const [error, setError] = useState<string | null>(
     initialError === "invalid" ? d.auth.invalidCredentials : initialError === "link" ? d.auth.linkInvalid : null);
+  const confirmed = initialError === "confirmed";
   const schema = z.object({
     email: z.string().trim().email(d.common.invalid),
     password: z.string().min(1, d.common.required),
@@ -41,8 +48,12 @@ function SignIn({ next, initialError, onForgot }: { next: string; initialError?:
   const onSubmit = handleSubmit(async ({ email, password }) => {
     setError(null);
     const sb = supabaseBrowser();
+    setUnconfirmed(null);
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) return setError(errorMessage(error, d));
+    if (error) {
+      if (error.code === "email_not_confirmed") setUnconfirmed(email.trim());
+      return setError(errorMessage(error, d));
+    }
     const { data: profile } = await sb.from("profiles").select("locale").eq("id", data.user.id).maybeSingle();
     if (isLocale(profile?.locale)) setLocaleCookie(profile.locale);
     router.replace(next);
@@ -51,8 +62,14 @@ function SignIn({ next, initialError, onForgot }: { next: string; initialError?:
 
   return (
     <>
+      <p className="eyebrow mb-4 flex items-center gap-2"><Sparkle size={10} hue="sky" />{d.auth.signInEyebrow}</p>
       <h1 className="display text-[3rem]">{d.auth.signInTitle}</h1>
       <p className="mt-3 leading-relaxed text-sand">{d.auth.signInBody}</p>
+      {confirmed ? (
+        <p role="status" className="mt-6 flex items-start gap-2.5 border-s-2 border-lavender ps-3 text-sm text-cream">
+          <Sparkle size={12} hue="lilac" className="mt-1" />{d.auth.confirmedSignIn}
+        </p>
+      ) : null}
       <form onSubmit={onSubmit} method="post" action="/auth/login" noValidate className="mt-10 space-y-5">
         <input type="hidden" name="next" value={next} />
         <Field label={d.auth.email} htmlFor="email" error={errors.email?.message}>
@@ -61,10 +78,27 @@ function SignIn({ next, initialError, onForgot }: { next: string; initialError?:
         <Field label={d.auth.password} htmlFor="password" error={errors.password?.message}>
           <input id="password" type="password" autoComplete="current-password" className="field" aria-invalid={!!errors.password} {...register("password")} />
         </Field>
-        {error ? <p role="alert" className="border-s-2 border-danger/70 ps-3 text-sm text-danger">{error}</p> : null}
+        {error ? (
+          <div role="alert" className="border-s-2 border-danger/70 ps-3 text-sm text-danger">
+            <p>{error}</p>
+            {unconfirmed ? (
+              <button type="button" className="link-quiet mt-1.5 text-lilac" disabled={resent !== "idle"} onClick={async () => {
+                setResent("busy");
+                await supabaseBrowser().auth.resend({ type: "signup", email: unconfirmed,
+                  options: { emailRedirectTo: `${siteUrl()}/auth/callback?type=signup&next=${encodeURIComponent(next)}` } });
+                setResent("done");
+              }}>{resent === "done" ? d.auth.resent : d.auth.resendConfirm}</button>
+            ) : null}
+          </div>
+        ) : null}
         <Button type="submit" block size="lg" loading={isSubmitting} loadingText={d.auth.signingIn}>{d.auth.signIn}</Button>
       </form>
-      <button type="button" onClick={onForgot} className="link-quiet mt-6 text-sm">{d.auth.forgot}</button>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <button type="button" onClick={onForgot} className="link-quiet">{d.auth.forgot}</button>
+      </div>
+      <p className="mt-10 border-t rule-soft pt-6 text-sm text-muted">
+        {d.auth.newHere} <Link href={`/signup${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`} className="link-quiet text-lilac" data-testid="to-signup">{d.auth.createOne}</Link>
+      </p>
     </>
   );
 }

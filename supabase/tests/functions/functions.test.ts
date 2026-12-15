@@ -95,7 +95,7 @@ async function cleanup() {
 }
 
 Deno.test({
-  name: "founder → invite → friend joins via accept-invite → push",
+  name: "founder → invite → friend signs up and joins → push",
   sanitizeOps: false,
   sanitizeResources: false,
   fn: async (t) => {
@@ -141,30 +141,33 @@ Deno.test({
         assertEquals(p.body.space_name, "Our place");
       });
 
-      await t.step("redeem validates input", async () => {
-        const weak = await call("accept-invite", { action: "redeem", token, password: "short", display_name: "Bea" });
-        assertEquals(weak.status, 422);
-        const noName = await call("accept-invite", { action: "redeem", token, password: PW, display_name: " " });
-        assertEquals(noName.status, 422);
+      await t.step("redeem is retired: no account is created without email verification", async () => {
+        const r = await call("accept-invite", { action: "redeem", token, password: PW, display_name: "Bea" });
+        assertEquals(r.status, 410);
+        assertEquals(r.body.error, "signup_required");
         assertEquals(await sql(`select count(*) from auth.users where email = '${FRIEND}'`), "0");
       });
 
-      await t.step("redeem creates exactly the invited account and joins it", async () => {
-        const r = await call("accept-invite", { action: "redeem", token, password: PW, display_name: "Bea", locale: "ar" });
-        assertEquals(r.status, 200, JSON.stringify(r.body));
-        assertEquals(r.body.email, FRIEND);
+      await t.step("a verified sign-up for the invited email joins with the token", async () => {
+        // Stands in for sign-up + clicking the confirmation email.
+        const c = await admin.auth.admin.createUser({ email: FRIEND, password: PW, email_confirm: true, user_metadata: { display_name: "Bea" } });
+        assert(!c.error, c.error?.message);
+        const p = await call("accept-invite", { action: "preview", token });
+        assertEquals(p.body.account_exists, true);
         const friend = await signIn(FRIEND, PW);
+        const a = await friend.client.rpc("accept_space_invite", { p_token: token });
+        assert(!a.error, a.error?.message);
         const st = await friend.client.rpc("get_app_status");
         assertEquals(st.data.role, "member");
         assertEquals(st.data.member_count, 2);
-        const prof = await friend.client.from("profiles").select("display_name, locale").eq("id", friend.id).single();
-        assertEquals(prof.data, { display_name: "Bea", locale: "ar" });
       });
 
       await t.step("invite is single use", async () => {
-        const again = await call("accept-invite", { action: "redeem", token, password: PW, display_name: "Eve" });
-        assertEquals(again.status, 409);
-        assertEquals(again.body.error, "invite_accepted");
+        const p = await call("accept-invite", { action: "preview", token });
+        assertEquals(p.body.status, "accepted");
+        const stranger = await signIn(STRANGER, PW);
+        const a = await stranger.client.rpc("accept_space_invite", { p_token: token });
+        assert(a.error);
       });
 
       await t.step("push-keys requires a member", async () => {

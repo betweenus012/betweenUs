@@ -1,4 +1,5 @@
 "use client";
+import { Sparkle } from "@/components/celestial";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/components/app/context";
@@ -149,7 +150,7 @@ export function OverlapView() {
                 <div className="flex items-baseline justify-between gap-3">
                   <p className={cx("serif text-[1.15rem]", day.date === today ? "text-cream" : "text-sand")}>
                     {formatDay(day.date, locale, { weekday: "long", day: "numeric" })}
-                    {day.date === today ? <span className="ms-2 text-xs text-lavender">{d.common.today}</span> : null}
+                    {day.date === today ? <span className="ms-2 inline-flex items-center gap-1 text-xs text-lavender"><Sparkle size={9} hue="sky" twinkle />{d.common.today}</span> : null}
                   </p>
                   {freeMin ? <p className="text-xs text-positive">{fmt(d.time.hours, { n: Math.round((freeMin / 60) * 10) / 10 })}</p> : null}
                 </div>

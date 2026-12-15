@@ -1,4 +1,5 @@
 "use client";
+import { StarRule } from "@/components/celestial";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -211,10 +212,8 @@ function MessageList({ messages, saved, onReply, onOpenImage }: {
         return (
           <Fragment key={m.id}>
             {showDate ? (
-              <li className="flex items-center gap-4 py-5" aria-hidden>
-                <span className="h-px flex-1 bg-line-soft" />
-                <span className="serif text-sm italic text-sand">{formatDay(date, locale, { weekday: "long", day: "numeric", month: "long" })}</span>
-                <span className="h-px flex-1 bg-line-soft" />
+              <li className="py-5" aria-hidden>
+                <StarRule><span className="serif text-sm italic text-sand">{formatDay(date, locale, { weekday: "long", day: "numeric", month: "long" })}</span></StarRule>
               </li>
             ) : null}
             <Bubble m={m} grouped={!!grouped} saved={saved.has(m.id)} onReply={onReply} onOpenImage={onOpenImage} />

@@ -13,6 +13,8 @@ export function errorMessage(err: unknown, d: Dictionary): string {
   if (/space_full/.test(msg)) return d.invite.full;
   if (/invalid_email/.test(msg)) return d.common.invalid;
   if (/Invalid login credentials/i.test(msg)) return d.auth.invalidCredentials;
+  if (e?.code === "email_not_confirmed" || /Email not confirmed/i.test(msg)) return d.auth.notConfirmed;
+  if (e?.code === "weak_password") return d.auth.weakPassword;
   if (/rate limit|too many/i.test(msg)) return d.auth.rateLimited;
   return d.errors.generic;
 }

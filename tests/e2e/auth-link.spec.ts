@@ -98,15 +98,7 @@ test("the founder's invitation takes that account into the space, and a refresh 
   await friend.getByLabel("Email").fill(INVITED);
   await friend.getByLabel("Password").fill(PASSWORD);
   await friend.getByRole("button", { name: "Sign in" }).click();
-  await expect(friend).toHaveURL(new RegExp(`/invite/[0-9a-f]{64}$`));
-  await expect(friend.getByRole("button", { name: "Accept invitation" })).toBeVisible();
-
-  // Signed in without the link (e.g. straight to the site): the app finds the invitation
-  // waiting for this email and offers it, instead of a dead end.
-  await friend.goto("/");
-  await expect(friend).toHaveURL(/\/welcome$/);
-  await expect(friend.getByTestId("welcome-invited")).toBeVisible();
-  await friend.getByRole("button", { name: "Accept invitation" }).click();
+  // Signing in brings them back to the invitation, which accepts itself.
 
   // In the space on this site, not on sign-in.
   await expect(friend).toHaveURL(/\/$/);

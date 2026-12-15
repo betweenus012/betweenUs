@@ -1,6 +1,10 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { execFileSync } from "node:child_process";
 import { FOUNDER, FRIEND, PASSWORD, STRANGER } from "./fixtures";
+import { confirmationLink } from "./mail";
+
+const sql = (q: string) => execFileSync("psql", [process.env.LOCAL_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", "-X", "-qAt", "-c", q]).toString().trim();
 
 // One serial story through the whole product with two real people (and one outsider).
 test.describe.configure({ mode: "serial" });
@@ -91,19 +95,34 @@ test("sign-in works without JavaScript and never puts credentials in the URL", a
   await page.getByLabel("Email").fill(STRANGER.email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/welcome/);
+  // Signed in on this very host (not bounced back to sign-in on another hostname).
+  await expect(page).toHaveURL(/^http:\/\/127\.0\.0\.1:3100\/welcome$|^https:\/\/[^/]+\/welcome$/);
   expect(urls.filter((u) => u.includes("password") || u.includes(encodeURIComponent(PASSWORD)))).toEqual([]);
   await ctx.close();
 });
 
-test("friend opens the link, creates their account and lands on Home", async () => {
+test("friend opens the link, signs up, confirms their email and lands in the space", async () => {
   await friend.goto(new URL(inviteLink).pathname);
   await expect(friend.getByText("You're invited").first()).toBeVisible();
   await expect(friend.getByText(`This invitation is for ${FRIEND.email}.`)).toBeVisible();
   await axe(friend, "invite");
-  await friend.getByLabel("What should they call you?").fill(FRIEND.name);
-  await friend.getByLabel("Choose a password").fill(PASSWORD);
-  await friend.getByRole("button", { name: "Join" }).click();
+  // The email is the invited one and cannot be changed.
+  await expect(friend.getByLabel("Email")).toHaveValue(FRIEND.email);
+  await expect(friend.getByLabel("Email")).toHaveAttribute("readonly", "");
+  await friend.getByLabel("Your name").fill(FRIEND.name);
+  await friend.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await friend.getByLabel("Confirm password").fill(PASSWORD + "x");
+  await friend.getByRole("button", { name: "Create account" }).click();
+  await expect(friend.getByText("Passwords don't match", { exact: false })).toBeVisible();
+  await friend.getByLabel("Confirm password").fill(PASSWORD);
+  const sentAt = Date.now();
+  await friend.getByRole("button", { name: "Create account" }).click();
+  await expect(friend.getByTestId("check-email")).toContainText(FRIEND.email);
+  // Not a member until the email is confirmed.
+  expect(await sql(`select count(*) from public.friendship_members m join auth.users u on u.id = m.user_id where u.email = '${FRIEND.email}'`)).toBe("0");
+
+  // Opening the email's link (on this device) signs them in and the invitation accepts itself.
+  await friend.goto(await confirmationLink(FRIEND.email, sentAt));
   await expect(friend).toHaveURL(/\/$/);
   await expect(friend.getByRole("heading", { level: 1 })).toContainText(FRIEND.name);
   // The session survives a refresh: still in the space, not sent to sign in.

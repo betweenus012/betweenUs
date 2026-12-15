@@ -19,12 +19,15 @@
   --color-sand: #cdbfa9;         /* warm secondary text */
   --color-muted: #949bb2;        /* quiet text */
   --color-rose: #dba7a2;         /* warmth: "need you", hearts */
+  --color-sky: #a9c1f0;          /* blue starlight — the second sparkle colour */
+  --color-moon: #f6efdf;         /* moonlight */
   --color-positive: #9fc9ab;     /* sage: free time, done */
   --color-warn: #e3bb8f;
   --color-danger: #e79c9c;
 
   --font-display: var(--font-fraunces), var(--font-naskh), Georgia, serif;
   --font-sans: var(--font-manrope), var(--font-plex-arabic), system-ui, sans-serif;
+  --font-hand: var(--font-caveat), var(--font-ruqaa), cursive;
 
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -65,6 +68,26 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 html[dir="rtl"] body { letter-spacing: 0; }
+
+/* The night sky behind everything: a few hundred faint points of light, fixed in place,
+   far quieter than any text. Two layers in lavender and blue starlight. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, color-mix(in oklab, var(--color-lilac) 55%, transparent), transparent 60%),
+    radial-gradient(1px 1px at 78% 9%, color-mix(in oklab, var(--color-sky) 60%, transparent), transparent 60%),
+    radial-gradient(1.4px 1.4px at 64% 32%, color-mix(in oklab, var(--color-cream) 45%, transparent), transparent 60%),
+    radial-gradient(1px 1px at 33% 61%, color-mix(in oklab, var(--color-sky) 45%, transparent), transparent 60%),
+    radial-gradient(1px 1px at 90% 72%, color-mix(in oklab, var(--color-lilac) 45%, transparent), transparent 60%),
+    radial-gradient(1.2px 1.2px at 6% 84%, color-mix(in oklab, var(--color-cream) 35%, transparent), transparent 60%),
+    radial-gradient(1px 1px at 48% 92%, color-mix(in oklab, var(--color-lilac) 40%, transparent), transparent 60%);
+  background-size: 520px 520px, 610px 610px, 740px 740px, 430px 430px, 680px 680px, 570px 570px, 800px 800px;
+  opacity: .7;
+}
 
 ::selection { background: color-mix(in oklab, var(--color-lavender) 45%, transparent); color: var(--color-cream); }
 
@@ -141,9 +164,21 @@ html[dir="rtl"] body { letter-spacing: 0; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheet-up { from { opacity: .6; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes twinkle { 0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); } 50% { opacity: .35; transform: scale(.7) rotate(12deg); } }
+@keyframes drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes shimmer-in { 0% { opacity: 0; transform: scale(.4) rotate(-30deg); } 70% { opacity: 1; transform: scale(1.15) rotate(6deg); } 100% { opacity: 1; transform: none; } }
 @keyframes pop { 0% { transform: scale(.85); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
 
 .rise { animation: rise .5s var(--ease-out) both; }
+/* Decorative only (always aria-hidden). Each star sets its own --tw duration and delay. */
+.twinkle { animation: twinkle var(--tw, 4.6s) ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.drift { animation: drift 8s ease-in-out infinite; }
+.shimmer-in { animation: shimmer-in .7s var(--ease-out) both; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .twinkle, .drift { animation: none !important; } }
+
+/* Handwritten accents: small notes in the margins, never body copy. */
+.hand { font-family: var(--font-hand); font-weight: 500; letter-spacing: 0; line-height: 1.2; }
+html[dir="rtl"] .hand { font-family: var(--font-ruqaa), var(--font-naskh), serif; font-weight: 400; }
 .rise-1 { animation-delay: 60ms; }
 .rise-2 { animation-delay: 120ms; }
 .rise-3 { animation-delay: 180ms; }

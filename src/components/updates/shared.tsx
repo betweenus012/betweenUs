@@ -1,4 +1,5 @@
 "use client";
+import { Sparkle } from "@/components/celestial";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -122,7 +123,7 @@ export function UpdateCard({ u, saved, detail }: { u: UpdateRow; saved: boolean;
             {u.updated_at !== u.created_at && Date.parse(u.updated_at) - Date.parse(u.created_at) > 60_000 ? ` · ${d.updates.edited}` : ""}
           </p>
         </div>
-        {highlight ? <Badge>{d.updates.kinds.highlight}</Badge> : null}
+        {highlight ? <Badge><Sparkle size={9} hue="sky" twinkle className="me-1" />{d.updates.kinds.highlight}</Badge> : null}
       </header>
 
       {u.mood ? (

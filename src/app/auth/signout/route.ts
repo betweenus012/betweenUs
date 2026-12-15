@@ -1,3 +1,4 @@
+import { sameOrigin } from "@/lib/same-origin";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -6,5 +7,5 @@ export async function POST(request: NextRequest) {
   await sb.auth.signOut();
   const next = request.nextUrl.searchParams.get("next");
   const target = next && next.startsWith("/invite/") ? next : "/login";
-  return NextResponse.redirect(new URL(target, request.url), { status: 303 });
+  return NextResponse.redirect(sameOrigin(request, target), { status: 303 });
 }

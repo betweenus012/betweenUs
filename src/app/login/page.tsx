@@ -11,5 +11,5 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage(props: PageProps<"/login">) {
   const sp = await props.searchParams;
   const next = safeNext(typeof sp.next === "string" ? sp.next : null);
-  return <LoginForm key={typeof sp.error === "string" ? sp.error : ""} next={next} initialError={sp.error === "invalid" || sp.error === "link" ? sp.error : undefined} />;
+  return <LoginForm key={typeof sp.error === "string" ? sp.error : ""} next={next} initialError={sp.error === "invalid" || sp.error === "link" || sp.error === "confirmed" ? sp.error : undefined} />;
 }

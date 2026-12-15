@@ -1,3 +1,4 @@
+import { sameOrigin } from "@/lib/same-origin";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
@@ -14,7 +15,7 @@ export async function POST(request: NextRequest) {
   const password = String(form.get("password") ?? "");
   const next = safeNext(String(form.get("next") ?? ""));
   const back = (error: string) => {
-    const url = new URL("/login", request.url);
+    const url = sameOrigin(request, "/login");
     url.searchParams.set("error", error);
     if (next !== "/") url.searchParams.set("next", next);
     return NextResponse.redirect(url, { status: 303 });
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error || !data.user) return back("invalid");
 
-  const res = NextResponse.redirect(new URL(next, request.url), { status: 303 });
+  const res = NextResponse.redirect(sameOrigin(request, next), { status: 303 });
   const { data: profile } = await sb.from("profiles").select("locale").eq("id", data.user.id).maybeSingle();
   if (isLocale(profile?.locale)) {
     res.cookies.set(LOCALE_COOKIE, profile.locale, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });

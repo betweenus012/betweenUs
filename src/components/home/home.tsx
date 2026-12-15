@@ -1,4 +1,5 @@
 "use client";
+import { Moon, Sparkle, StarField } from "@/components/celestial";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -52,14 +53,19 @@ function Hero() {
   const [part] = useState(() => partOfDay(Date.now(), app.me.timezone));
   const today = dateInZone(now, app.me.timezone);
   return (
-    <header className="pt-4 md:pt-2">
-      <p className="eyebrow rise">{formatDay(today, locale, { weekday: "long", day: "numeric", month: "long" })}</p>
-      <h1 className="display rise rise-1 mt-3 text-[2.9rem] sm:text-[3.6rem]">{fmt(d.home[part], { name: app.me.display_name })}</h1>
+    <header className="relative pt-4 md:pt-2">
+      <StarField seed={11} count={6} zone="corner" className="-top-6 h-44" />
+      <p className="eyebrow rise relative flex items-center gap-2"><Sparkle size={9} hue="sky" twinkle />{formatDay(today, locale, { weekday: "long", day: "numeric", month: "long" })}</p>
+      <h1 className="display rise rise-1 relative mt-3 text-[2.9rem] sm:text-[3.6rem]">{fmt(d.home[part], { name: app.me.display_name })}</h1>
       {app.partner ? (
         <div className="mt-10 grid grid-cols-[auto_1fr] items-start gap-5">
-          <div className="rise rise-1 relative mt-1 flex" aria-hidden>
-            <ProfileAvatar profile={app.partner} size={58} />
-            <span className="-ms-4 opacity-90"><ProfileAvatar profile={app.me} size={58} /></span>
+          <div className="rise rise-1 relative mt-1 flex flex-col items-center" aria-hidden>
+            <div className="relative flex">
+              <ProfileAvatar profile={app.partner} size={58} />
+              <span className="-ms-4 opacity-90"><ProfileAvatar profile={app.me} size={58} /></span>
+              <Sparkle size={13} hue="cream" twinkle duration={5.5} className="absolute -top-1.5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2" />
+            </div>
+            <span className="hand mt-2 text-[1.05rem] text-lilac/90">{d.home.usNote}</span>
           </div>
           <div className="min-w-0"><PartnerStatusQuote /></div>
         </div>
@@ -235,7 +241,14 @@ export function HomePage() {
         <UpcomingReminders limit={3} />
       </Section>
       {app.partner ? <Gestures /> : null}
-      <p className={cx("serif pb-4 text-center text-sm italic text-muted")}>{d.app.tagline}</p>
+      <div className="flex flex-col items-center gap-3 pb-4">
+        <div className="relative h-12 w-28" aria-hidden>
+          <Moon size={30} className="drift absolute start-9 top-1" />
+          <Sparkle size={8} hue="sky" twinkle delay={1} className="absolute start-2 top-5" />
+          <Sparkle size={6} hue="lilac" twinkle delay={2.4} className="absolute end-3 top-0" />
+        </div>
+        <p className={cx("serif text-center text-sm italic text-muted")}>{d.app.tagline}</p>
+      </div>
     </div>
   );
 }

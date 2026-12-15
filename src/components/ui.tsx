@@ -1,4 +1,5 @@
 "use client";
+import { Constellation } from "@/components/celestial";
 // Core UI primitives — "a private evening": type and space carry the hierarchy,
 // surfaces only where something is held, lavender is the light between two people.
 import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
@@ -72,22 +73,15 @@ export function Mark({ size = 28, className }: { size?: number; className?: stri
       <circle cx="26" cy="14" r="11" fill="var(--color-lavender)" clipPath={`url(#${id}l)`} opacity=".9" />
       <circle cx="14" cy="14" r="11" fill="none" stroke="var(--color-cream)" strokeWidth="1.3" />
       <circle cx="26" cy="14" r="11" fill="none" stroke="var(--color-cream)" strokeWidth="1.3" />
+      {/* the star between us */}
+      <path d="M20 9.2 Q20.5 13.5 24.8 14 Q20.5 14.5 20 18.8 Q19.5 14.5 15.2 14 Q19.5 13.5 20 9.2Z" fill="var(--color-moon)" />
     </svg>
   );
 }
 
-/** Line art for quiet moments: the two circles, drawn loosely. */
+/** Illustration for quiet moments: the little universe (two stars, the moon, a cluster). */
 export function Motif({ className, tone = "lavender" }: { className?: string; tone?: "lavender" | "rose" | "sage" }) {
-  const id = useId();
-  const fill = tone === "rose" ? "var(--color-rose)" : tone === "sage" ? "var(--color-positive)" : "var(--color-lavender)";
-  return (
-    <svg viewBox="0 0 160 100" aria-hidden className={cx("h-auto w-36", className)}>
-      <defs><clipPath id={id}><circle cx="62" cy="50" r="38" /></clipPath></defs>
-      <circle cx="98" cy="50" r="38" fill={fill} opacity=".18" clipPath={`url(#${id})`} />
-      <circle cx="62" cy="50" r="38" fill="none" stroke="var(--color-sand)" strokeOpacity=".55" strokeWidth="1" />
-      <circle cx="98" cy="50" r="38" fill="none" stroke="var(--color-sand)" strokeOpacity=".55" strokeWidth="1" strokeDasharray="2 4" />
-    </svg>
-  );
+  return <Constellation variant={tone === "rose" ? "moon" : tone === "sage" ? "cluster" : "us"} className={className} />;
 }
 
 export function Field({ label, error, help, children, htmlFor, optional }: {
