@@ -62,7 +62,7 @@ describe("generateJson", () => {
   });
   it("never echoes a provider's error body", async () => {
     const f = mockFetch({ error: { message: "secret detail sk-123" } }, 429);
-    const err = await generateJson(cfg("openai"), "s", "u", {}, f as unknown as typeof fetch).catch((e) => e);
+    const err = await generateJson(cfg("openai"), "s", "u", {}, f as unknown as typeof fetch).catch((e: ProviderError) => e) as ProviderError;
     expect(err).toBeInstanceOf(ProviderError);
     expect(err.status).toBe(429);
     expect(err.message).toBe("provider_429");
