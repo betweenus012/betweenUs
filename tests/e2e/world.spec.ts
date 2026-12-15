@@ -115,7 +115,7 @@ test("a life update combines words, a voice note and comments by voice", async (
   await friend.locator("#update-body").fill("Long day, but the sunset was unreal");
   const sheet = friend.getByRole("dialog");
   await record(friend, sheet);
-  await friend.getByRole("button", { name: "Post" }).click();
+  await sheet.getByRole("button", { name: "Share", exact: true }).click();
   await expect(friend.getByRole("dialog")).toHaveCount(0);
   await founder.goto("/updates");
   const card = founder.locator("article", { hasText: "the sunset was unreal" }).first();
